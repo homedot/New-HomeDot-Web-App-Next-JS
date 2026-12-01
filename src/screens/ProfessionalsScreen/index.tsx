@@ -141,6 +141,15 @@ export default function ProfessionalsScreen({
   // sets, so appending a page via "Show more" never triggers the full-grid
   // skeleton this drives below.
   const [filterLoading, setFilterLoading] = useState(false);
+  // The results column (heading + list). While a filter fetch is in flight
+  // its list area is held at the height it had before the change
+  // (`resultsMinHeight`) so swapping a long list for the shorter skeleton
+  // doesn't collapse the page and make the browser yank the scroll position.
+  const resultsRef = useRef<HTMLElement | null>(null);
+  const resultsListRef = useRef<HTMLDivElement | null>(null);
+  const [resultsMinHeight, setResultsMinHeight] = useState<number | null>(
+    null,
+  );
   const [detail, setDetail] = useState<ProfessionalRecord | null>(null);
   const initialSlugHandled = useRef(false);
   const detailRequestId = useRef(0);
@@ -452,7 +461,19 @@ export default function ProfessionalsScreen({
       // listing itself with a skeleton so switching categories/filters
       // reads as something happening, not a frozen screen.
       setPendingDisplayCount(null);
+      setResultsMinHeight(resultsListRef.current?.offsetHeight ?? null);
       setFilterLoading(true);
+      // If the visitor had scrolled down into the list, bring the top of the
+      // results back into view so they actually see what the new filter
+      // returned instead of being left mid-page (or below a now-shorter
+      // list). 100px clears the fixed nav.
+      const el = resultsRef.current;
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY - 100;
+        if (window.scrollY > top) {
+          window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+        }
+      }
     }
     let cancelled = false;
     const load = async () => {
@@ -465,6 +486,7 @@ export default function ProfessionalsScreen({
       if (cancelled) return;
       setLoading(false);
       setFilterLoading(false);
+      setResultsMinHeight(null);
       const result = res.data?.data?.[0];
       if (res.success && res.data?.status) {
         setApiProfessionals(
@@ -1141,7 +1163,7 @@ export default function ProfessionalsScreen({
               </aside>
 
               {/* results */}
-              <main>
+              <main ref={resultsRef}>
                 <div style={{ marginBottom: spacing.lg }}>
                   <h2
                     style={{
@@ -1379,8 +1401,19 @@ export default function ProfessionalsScreen({
                   </div>
                 )}
 
+                <div
+                  ref={resultsListRef}
+                  style={
+                    filterLoading && resultsMinHeight != null
+                      ? { minHeight: resultsMinHeight }
+                      : undefined
+                  }
+                >
                 {filterLoading ? (
-                  <SkeletonGrid count={6} />
+                  <SkeletonGrid
+                    count={6}
+                    className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+                  />
                 ) : list.length === 0 ? (
                   <div
                     style={{
@@ -1453,6 +1486,7 @@ export default function ProfessionalsScreen({
                     ))}
                   </Reveal>
                 )}
+                </div>
 
                 {!filterLoading && hasMore && list.length > 0 && (
                   <div

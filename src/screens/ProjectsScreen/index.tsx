@@ -22,10 +22,11 @@ const wrap: CSSProperties = { maxWidth, margin: "0 auto", padding: `0 ${spacing.
 
 type TabKey = "ongoing" | "completed" | "cancelled";
 
+// The Cancelled tab is intentionally hidden from users; the API still returns
+// that bucket, so re-adding its entry here is all it takes to bring it back.
 const TABS: { key: TabKey; label: string; icon: "clock" | "check" | "close" }[] = [
   { key: "ongoing", label: "Ongoing", icon: "clock" },
   { key: "completed", label: "Completed", icon: "check" },
-  { key: "cancelled", label: "Cancelled", icon: "close" },
 ];
 
 const STATUS_STYLE: Record<string, { bg: string; ic: "clock" | "check" | "close" }> = {

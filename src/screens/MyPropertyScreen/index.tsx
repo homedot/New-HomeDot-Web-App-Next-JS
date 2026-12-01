@@ -429,7 +429,7 @@ function OwnerPropertyCard({ record, onOpen }: { record: PropertyRecord; onOpen:
             </b>
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: fontSize.sm, fontWeight: 600, color: colors.primary }}>
-            Manage <Icon name="arrow" size={14} className="bl-cta-arrow" />
+            View <Icon name="arrow" size={14} className="bl-cta-arrow" />
           </span>
         </div>
       </div>

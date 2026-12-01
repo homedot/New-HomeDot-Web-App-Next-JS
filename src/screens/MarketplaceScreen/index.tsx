@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -64,6 +65,15 @@ function cityFromAddressComponents(
   );
 }
 
+// "Kakkanad, Kochi, Kerala 682030, India" → "Kakkanad", so the heading names
+// the place that was searched rather than its parent city. Leading segments
+// with digits (plus codes, house numbers) fall back to the city.
+function shortLocationName(address: string, city: string | null): string {
+  const first = address.split(",")[0].trim();
+  if (first && !/\d/.test(first)) return first;
+  return city || address;
+}
+
 // Office space and plots have no bedroom/bathroom counts server-side, so
 // those filters don't apply to them.
 const PROPERTY_TYPES_WITHOUT_BED_BATH = new Set(["office-space", "plots"]);
@@ -113,7 +123,7 @@ export default function MarketplaceScreen({
   // keystroke); `appliedLocation` is what actually drives the API filter and
   // is only set when a Places suggestion is picked or "use my current
   // location" resolves — mirrors homedot-mobile-app's searchText/location split.
-  const [locationText, setLocationText] = useState("Kochi, Kerala");
+  const [locationText, setLocationText] = useState("");
   const [appliedLocation, setAppliedLocation] = useState<{
     address: string;
     city: string | null;
@@ -135,6 +145,14 @@ export default function MarketplaceScreen({
   const sortFieldRef = useRef<HTMLDivElement | null>(null);
   const googleMapsRef = useRef<GoogleMapsNamespace | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
+  // The listing area (cards / empty state / load more). Its last rendered
+  // height is tracked so a filter change can hold it there until the new
+  // page arrives — see the layout effect next to the listing fetch.
+  const resultsListRef = useRef<HTMLDivElement | null>(null);
+  const lastResultsListHeight = useRef(0);
+  const [resultsMinHeight, setResultsMinHeight] = useState<number | null>(
+    null,
+  );
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set by onPaste so the next onChange (fired by the paste itself) skips
   // the AutocompleteService predictions lookup — see geocodeQuery below.
@@ -415,6 +433,13 @@ export default function MarketplaceScreen({
     );
   };
 
+  // Follows the applied filter, not the input's text, so it doesn't change on
+  // every keystroke. Empty until a location is searched (and again once it
+  // is cleared or retyped), since results aren't limited to any place then.
+  const headingLocation = appliedLocation
+    ? shortLocationName(appliedLocation.address, appliedLocation.city)
+    : "";
+
   const clearLocation = () => {
     setLocationText("");
     setAppliedLocation(null);
@@ -526,6 +551,7 @@ export default function MarketplaceScreen({
       );
       if (cancelled) return;
       setLoading(false);
+      setResultsMinHeight(null);
       // An empty `data` array (no page entry at all) means zero matches for
       // this search — must still clear stale results from a previous search,
       // not just leave them on screen.
@@ -546,19 +572,54 @@ export default function MarketplaceScreen({
     };
   }, [filterPayload, purpose]);
 
-  // Scrolls the results back into view whenever the filter set changes.
-  // Without this, as `apiProperties`/`list` shrinks to match the new
-  // filter, the page's shorter height clamps the still-unchanged scroll
-  // position down past the results and into StoryBand/the footer, leaving
-  // the user staring there until they scroll back up manually.
+  // Records the listing's height after every resize. ResizeObserver
+  // callbacks run after layout effects, so when a filter changes, the
+  // layout effect below still sees the height from *before* the change.
+  useEffect(() => {
+    const el = resultsListRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      lastResultsListHeight.current = el.offsetHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // `list` is filtered client-side the moment a filter changes, so the grid
+  // shrinks in the same render — before the server's new page arrives. That
+  // collapsed the page, the browser clamped the scroll position (the window
+  // jumped), and the smooth scroll below then dragged it back. Pin the
+  // listing to its previous height before the browser lays out the shorter
+  // list; the listing fetch clears the pin once results land.
+  const skippedInitialResultsPin = useRef(false);
+  useLayoutEffect(() => {
+    if (!skippedInitialResultsPin.current) {
+      skippedInitialResultsPin.current = true;
+      return;
+    }
+    if (lastResultsListHeight.current > 0) {
+      setResultsMinHeight(lastResultsListHeight.current);
+    }
+  }, [filterPayload, purpose]);
+
+  // Brings the results heading back into view after a filter change — but
+  // only when the visitor has scrolled down past it (changing a filter from
+  // the hero shouldn't yank the page down), and offset so it lands below
+  // the fixed nav rather than underneath it.
   const skippedInitialScrollToResults = useRef(false);
   useEffect(() => {
     if (!skippedInitialScrollToResults.current) {
       skippedInitialScrollToResults.current = true;
       return;
     }
-    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [filterPayload]);
+    const el = resultsRef.current;
+    if (!el) return;
+    const top =
+      el.getBoundingClientRect().top + window.scrollY + spacing.xxl + 6 - 100;
+    if (window.scrollY > top) {
+      window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+    }
+  }, [filterPayload, purpose]);
 
   const loadMore = async () => {
     if (loading || page >= totalPages) return;
@@ -1307,8 +1368,8 @@ export default function MarketplaceScreen({
                       fontWeight: 600,
                     }}
                   >
-                    Properties for {purpose === "Rent" ? "rent" : "sale"} in
-                    Kochi
+                    Properties for {purpose === "Rent" ? "rent" : "sale"}
+                    {headingLocation ? ` in ${headingLocation}` : ""}
                   </h2>
                   <p
                     style={{
@@ -1527,6 +1588,14 @@ export default function MarketplaceScreen({
                   </div>
                 )}
 
+                <div
+                  ref={resultsListRef}
+                  style={
+                    resultsMinHeight != null
+                      ? { minHeight: resultsMinHeight }
+                      : undefined
+                  }
+                >
                 {list.length === 0 ? (
                   <div
                     style={{
@@ -1617,6 +1686,7 @@ export default function MarketplaceScreen({
                     )}
                   </>
                 )}
+                </div>
               </main>
             </div>
           </section>

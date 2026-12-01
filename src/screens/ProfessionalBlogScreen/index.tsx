@@ -87,6 +87,7 @@ export default function ProfessionalBlogScreen() {
   // same route (behind the mine/all mode switch), so sharing one param name
   // would make switching modes with a detail open re-trigger AllBlogsPanel's
   // auto-open effect for whatever slug this one had set.
+  
   const setMyBlogQueryParam = (slug: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (slug) params.set("myBlog", slug);

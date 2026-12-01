@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow, maxWidth } from "@/utils/size";
@@ -21,12 +27,19 @@ import MarketplaceScreenService, {
 import ProfessionalsScreenService, {
   toProfessionalRecordFromFavorite,
 } from "@/services/ProfessionalsScreenService";
-import BlogScreenService, { toBlogCard, type BlogCard as BlogCardData } from "@/services/BlogScreenService";
+import BlogScreenService, {
+  toBlogCard,
+  type BlogCard as BlogCardData,
+} from "@/services/BlogScreenService";
 import { getAuthToken } from "@/utils/authStorage";
 import type { MarketplaceProperty } from "@/screens/MarketplaceScreen/data";
 import type { ProfessionalRecord } from "@/screens/ProfessionalsScreen/data";
 
-const wrap: CSSProperties = { maxWidth, margin: "0 auto", padding: `0 ${spacing.xl}px` };
+const wrap: CSSProperties = {
+  maxWidth,
+  margin: "0 auto",
+  padding: `0 ${spacing.xl}px`,
+};
 
 type LoadState = "signed-out" | "loading" | "ready" | "error";
 type Tab = "properties" | "professionals" | "blogs";
@@ -64,9 +77,12 @@ export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<MarketplaceProperty[]>([]);
   const [removing, setRemoving] = useState<string[]>([]);
 
-  const [professionalsState, setProfessionalsState] = useState<LoadState>("loading");
+  const [professionalsState, setProfessionalsState] =
+    useState<LoadState>("loading");
   const [professionals, setProfessionals] = useState<ProfessionalRecord[]>([]);
-  const [removingProfessional, setRemovingProfessional] = useState<string[]>([]);
+  const [removingProfessional, setRemovingProfessional] = useState<string[]>(
+    [],
+  );
 
   const [blogsState, setBlogsState] = useState<LoadState>("loading");
   const [blogs, setBlogs] = useState<BlogCardData[]>([]);
@@ -94,8 +110,16 @@ export default function FavoritesScreen() {
       const rentOk = rentRes.success && rentRes.data?.status;
       if (buyOk || rentOk) {
         setFavorites([
-          ...(buyOk ? (buyRes.data?.data ?? []).map((r) => toMarketplaceProperty(r, "Buy")) : []),
-          ...(rentOk ? (rentRes.data?.data ?? []).map((r) => toMarketplaceProperty(r, "Rent")) : []),
+          ...(buyOk
+            ? (buyRes.data?.data ?? []).map((r) =>
+                toMarketplaceProperty(r, "Buy"),
+              )
+            : []),
+          ...(rentOk
+            ? (rentRes.data?.data ?? []).map((r) =>
+                toMarketplaceProperty(r, "Rent"),
+              )
+            : []),
         ]);
         setState("ready");
       } else {
@@ -106,7 +130,9 @@ export default function FavoritesScreen() {
     ProfessionalsScreenService.getFavoriteProfessionals(1).then((res) => {
       const result = res.data?.data?.[0];
       if (res.success && res.data?.status) {
-        setProfessionals((result?.data ?? []).map(toProfessionalRecordFromFavorite));
+        setProfessionals(
+          (result?.data ?? []).map(toProfessionalRecordFromFavorite),
+        );
         setProfessionalsState("ready");
       } else {
         setProfessionalsState("error");
@@ -132,12 +158,14 @@ export default function FavoritesScreen() {
     const target = favorites.find((p) => p.id === id);
     if (!target || removing.includes(id)) return;
     setRemoving((r) => [...r, id]);
-    MarketplaceScreenService.toggleFavoriteProperty(id, target.purpose).then((res) => {
-      setRemoving((r) => r.filter((x) => x !== id));
-      if (res.success && res.data?.status) {
-        setFavorites((f) => f.filter((p) => p.id !== id));
-      }
-    });
+    MarketplaceScreenService.toggleFavoriteProperty(id, target.purpose).then(
+      (res) => {
+        setRemoving((r) => r.filter((x) => x !== id));
+        if (res.success && res.data?.status) {
+          setFavorites((f) => f.filter((p) => p.id !== id));
+        }
+      },
+    );
   };
 
   // Same optimistic-removal pattern, keyed on the professional's userId
@@ -147,12 +175,14 @@ export default function FavoritesScreen() {
     const target = professionals.find((p) => p.id === id);
     if (!target?.userId || removingProfessional.includes(id)) return;
     setRemovingProfessional((r) => [...r, id]);
-    ProfessionalsScreenService.toggleFavoriteProfessional(target.userId).then((res) => {
-      setRemovingProfessional((r) => r.filter((x) => x !== id));
-      if (res.success && res.data?.status) {
-        setProfessionals((list) => list.filter((p) => p.id !== id));
-      }
-    });
+    ProfessionalsScreenService.toggleFavoriteProfessional(target.userId).then(
+      (res) => {
+        setRemovingProfessional((r) => r.filter((x) => x !== id));
+        if (res.success && res.data?.status) {
+          setProfessionals((list) => list.filter((p) => p.id !== id));
+        }
+      },
+    );
   };
 
   // Same optimistic-removal pattern as unfavorite/unfavoriteProfessional —
@@ -170,17 +200,36 @@ export default function FavoritesScreen() {
     });
   };
 
-  const activeState = tab === "properties" ? state : tab === "professionals" ? professionalsState : blogsState;
-  const activeCount = tab === "properties" ? favorites.length : tab === "professionals" ? professionals.length : blogs.length;
+  const activeState =
+    tab === "properties"
+      ? state
+      : tab === "professionals"
+        ? professionalsState
+        : blogsState;
+  const activeCount =
+    tab === "properties"
+      ? favorites.length
+      : tab === "professionals"
+        ? professionals.length
+        : blogs.length;
 
   return (
-    <div style={{ background: colors.bg, color: colors.ink, position: "relative", zIndex: 0 }}>
+    <div
+      style={{
+        background: colors.bg,
+        color: colors.ink,
+        position: "relative",
+        zIndex: 0,
+      }}
+    >
       <AmbientBackground />
       <ScrollProgress />
       <SiteNav />
       <LoginModal ref={loginModalRef} hideTrigger />
 
-      <section style={{ ...wrap, paddingTop: spacing.xl, paddingBottom: spacing.huge }}>
+      <section
+        style={{ ...wrap, paddingTop: spacing.xl, paddingBottom: spacing.huge }}
+      >
         {/* header */}
         <Reveal
           style={{
@@ -207,8 +256,24 @@ export default function FavoritesScreen() {
               opacity: 0.35,
             }}
           />
-          <div style={{ position: "relative", display: "flex", alignItems: "center", gap: spacing.md, color: colors.white }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: fontSize.sm, color: "rgba(255,255,255,0.75)" }}>
+          <div
+            style={{
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              gap: spacing.md,
+              color: colors.white,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: fontSize.sm,
+                color: "rgba(255,255,255,0.75)",
+              }}
+            >
               <span>Home</span>
               <Icon name="arrow" size={13} />
               <span style={{ color: colors.white }}>Favorites</span>
@@ -227,7 +292,14 @@ export default function FavoritesScreen() {
           >
             Your favorites
           </h1>
-          <p style={{ position: "relative", color: "rgba(255,255,255,0.82)", fontSize: fontSize.base, marginTop: 6 }}>
+          <p
+            style={{
+              position: "relative",
+              color: "rgba(255,255,255,0.82)",
+              fontSize: fontSize.base,
+              marginTop: 6,
+            }}
+          >
             {activeState === "ready"
               ? tab === "properties"
                 ? `${activeCount} ${activeCount === 1 ? "property" : "properties"} saved for later`
@@ -239,14 +311,29 @@ export default function FavoritesScreen() {
         </Reveal>
 
         {/* tabs */}
-        <div className="fav-tabs-row" style={{ display: "flex", gap: 8, marginBottom: spacing.xl, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-          {(
-            [
-              { key: "properties" as const, label: "Properties", icon: "house" as const },
-              { key: "professionals" as const, label: "Professionals", icon: "hardhat" as const },
-              { key: "blogs" as const, label: "Blogs", icon: "book" as const },
-            ]
-          ).map((t) => (
+        <div
+          className="fav-tabs-row"
+          style={{
+            display: "flex",
+            gap: 8,
+            marginBottom: spacing.xl,
+            overflowX: "auto",
+            WebkitOverflowScrolling: "touch",
+          }}
+        >
+          {[
+            {
+              key: "properties" as const,
+              label: "Properties",
+              icon: "house" as const,
+            },
+            {
+              key: "professionals" as const,
+              label: "Professionals",
+              icon: "hardhat" as const,
+            },
+            { key: "blogs" as const, label: "Blogs", icon: "book" as const },
+          ].map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
@@ -294,7 +381,9 @@ export default function FavoritesScreen() {
             >
               <Icon name="heart" size={26} />
             </span>
-            <p style={{ color: colors.muted, fontSize: fontSize.base }}>Loading your favorites…</p>
+            <p style={{ color: colors.muted, fontSize: fontSize.base }}>
+              Loading your favorites…
+            </p>
           </div>
         )}
 
@@ -310,7 +399,12 @@ export default function FavoritesScreen() {
                   : "Articles you save while signed in are stored to your account, so they're waiting for you next time."
             }
             action={
-              <Button variant="primary" size="lg" icon={<Icon name="check" size={18} />} onClick={() => loginModalRef.current?.open()}>
+              <Button
+                variant="primary"
+                size="lg"
+                icon={<Icon name="check" size={18} />}
+                onClick={() => loginModalRef.current?.open()}
+              >
                 Log in
               </Button>
             }
@@ -325,71 +419,105 @@ export default function FavoritesScreen() {
           />
         )}
 
-        {tab === "properties" && state === "ready" && favorites.length === 0 && (
-          <EmptyState
-            icon="heart"
-            title="No favorite properties yet"
-            subtitle="Tap the heart on any listing to save it here for quick access later."
-            action={
-              <Button
-                variant="primary"
-                size="lg"
-                icon={<Icon name="search" size={18} />}
-                onClick={() => router.push("/realty")}
-              >
-                Browse marketplace
-              </Button>
-            }
-          />
-        )}
+        {tab === "properties" &&
+          state === "ready" &&
+          favorites.length === 0 && (
+            <EmptyState
+              icon="heart"
+              title="No favorite properties yet"
+              subtitle="Tap the heart on any listing to save it here for quick access later."
+              action={
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<Icon name="search" size={18} />}
+                  onClick={() => router.push("/realty")}
+                >
+                  Browse realty
+                </Button>
+              }
+            />
+          )}
 
         {tab === "properties" && state === "ready" && favorites.length > 0 && (
-          <Reveal stagger className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" style={{ gap: spacing.xl }}>
+          <Reveal
+            stagger
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+            style={{ gap: spacing.xl }}
+          >
             {favorites.map((p) => (
-              <div key={p.id} style={{ opacity: removing.includes(p.id) ? 0.5 : 1, transition: "opacity 0.2s ease" }}>
+              <div
+                key={p.id}
+                style={{
+                  opacity: removing.includes(p.id) ? 0.5 : 1,
+                  transition: "opacity 0.2s ease",
+                }}
+              >
                 <PropertyCard
                   property={p}
                   saved
                   onSave={unfavorite}
-                  onOpen={() => router.push(p.propertySlug ? `/realty?property=${p.propertySlug}` : "/realty")}
+                  onOpen={() =>
+                    router.push(
+                      p.propertySlug
+                        ? `/realty?property=${p.propertySlug}`
+                        : "/realty",
+                    )
+                  }
                 />
               </div>
             ))}
           </Reveal>
         )}
 
-        {tab === "professionals" && professionalsState === "ready" && professionals.length === 0 && (
-          <EmptyState
-            icon="heart"
-            title="No favorite professionals yet"
-            subtitle="Tap the heart on any professional to save them here for quick access later."
-            action={
-              <Button
-                variant="primary"
-                size="lg"
-                icon={<Icon name="search" size={18} />}
-                onClick={() => router.push("/professionals")}
-              >
-                Browse professionals
-              </Button>
-            }
-          />
-        )}
+        {tab === "professionals" &&
+          professionalsState === "ready" &&
+          professionals.length === 0 && (
+            <EmptyState
+              icon="heart"
+              title="No favorite professionals yet"
+              subtitle="Tap the heart on any professional to save them here for quick access later."
+              action={
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<Icon name="search" size={18} />}
+                  onClick={() => router.push("/professionals")}
+                >
+                  Browse professionals
+                </Button>
+              }
+            />
+          )}
 
-        {tab === "professionals" && professionalsState === "ready" && professionals.length > 0 && (
-          <Reveal stagger className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" style={{ gap: spacing.xl }}>
-            {professionals.map((p) => (
-              <div key={p.id} style={{ opacity: removingProfessional.includes(p.id) ? 0.5 : 1, transition: "opacity 0.2s ease" }}>
-                <ProCard
-                  pro={p}
-                  saved
-                  onSave={unfavoriteProfessional}
-                  onOpen={() => router.push(`/professionals?professional=${p.slug}`)}
-                />
-              </div>
-            ))}
-          </Reveal>
-        )}
+        {tab === "professionals" &&
+          professionalsState === "ready" &&
+          professionals.length > 0 && (
+            <Reveal
+              stagger
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+              style={{ gap: spacing.xl }}
+            >
+              {professionals.map((p) => (
+                <div
+                  key={p.id}
+                  style={{
+                    opacity: removingProfessional.includes(p.id) ? 0.5 : 1,
+                    transition: "opacity 0.2s ease",
+                  }}
+                >
+                  <ProCard
+                    pro={p}
+                    saved
+                    onSave={unfavoriteProfessional}
+                    onOpen={() =>
+                      router.push(`/professionals?professional=${p.slug}`)
+                    }
+                  />
+                </div>
+              ))}
+            </Reveal>
+          )}
 
         {tab === "blogs" && blogsState === "ready" && blogs.length === 0 && (
           <EmptyState
@@ -397,7 +525,12 @@ export default function FavoritesScreen() {
             title="No favorite blogs yet"
             subtitle="Tap the heart on any article to save it here for quick access later."
             action={
-              <Button variant="primary" size="lg" icon={<Icon name="search" size={18} />} onClick={() => router.push("/blog")}>
+              <Button
+                variant="primary"
+                size="lg"
+                icon={<Icon name="search" size={18} />}
+                onClick={() => router.push("/blog")}
+              >
                 Browse blog
               </Button>
             }
@@ -405,14 +538,26 @@ export default function FavoritesScreen() {
         )}
 
         {tab === "blogs" && blogsState === "ready" && blogs.length > 0 && (
-          <Reveal stagger className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" style={{ gap: spacing.xl }}>
+          <Reveal
+            stagger
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+            style={{ gap: spacing.xl }}
+          >
             {blogs.map((b) => (
-              <div key={b.id} style={{ opacity: removingBlog.includes(b.id) ? 0.5 : 1, transition: "opacity 0.2s ease" }}>
+              <div
+                key={b.id}
+                style={{
+                  opacity: removingBlog.includes(b.id) ? 0.5 : 1,
+                  transition: "opacity 0.2s ease",
+                }}
+              >
                 <BlogCard
                   post={b}
                   saved
                   onSave={unfavoriteBlog}
-                  onOpen={() => router.push(b.slug ? `/blog?post=${b.slug}` : "/blog")}
+                  onOpen={() =>
+                    router.push(b.slug ? `/blog?post=${b.slug}` : "/blog")
+                  }
                 />
               </div>
             ))}
@@ -461,7 +606,16 @@ function EmptyState({
         <Icon name={icon} size={28} />
       </span>
       <h3 style={{ fontSize: fontSize.lg, marginBottom: 8 }}>{title}</h3>
-      <p style={{ color: colors.muted, marginBottom: spacing.lg, maxWidth: 420, marginInline: "auto" }}>{subtitle}</p>
+      <p
+        style={{
+          color: colors.muted,
+          marginBottom: spacing.lg,
+          maxWidth: 420,
+          marginInline: "auto",
+        }}
+      >
+        {subtitle}
+      </p>
       {action}
     </div>
   );
