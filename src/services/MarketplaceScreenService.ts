@@ -318,13 +318,17 @@ export const MarketplaceScreenService = {
   // (My Property screen) — same response shape as getPropertiesFilter
   // (data[0].data), but GET with no filter body, matching homedot-mobile-app's
   // get_Properties/get_Rent_Properties.
+  // Paged like the filter routes (`?page=N`, data[0].currentPage/totalPages).
   getMyProperties: (
     purpose: "Buy" | "Rent" = "Buy",
+    page = 1,
   ): Promise<ApiResponse<PropertiesFilterBody>> =>
     ApiService.get<PropertiesFilterBody>(
-      purpose === "Rent"
-        ? API_ENDPOINTS.MARKETPLACE.GET_MY_RENT_PROPERTIES
-        : API_ENDPOINTS.MARKETPLACE.GET_MY_PROPERTIES,
+      `${
+        purpose === "Rent"
+          ? API_ENDPOINTS.MARKETPLACE.GET_MY_RENT_PROPERTIES
+          : API_ENDPOINTS.MARKETPLACE.GET_MY_PROPERTIES
+      }?page=${page}`,
     ),
 
   // Requires a stored auth token. Owner-authed detail route, for prefilling

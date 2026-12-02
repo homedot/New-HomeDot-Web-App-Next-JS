@@ -8,6 +8,7 @@ import Reveal from "@/components/Reveal";
 // Mirrors homedot-mobile-app's HelpScreen — same support number/email.
 const PHONE = "7012303017";
 const EMAIL = "mail@homedotapp.com";
+const PHONE_DISPLAY = `${PHONE.slice(0, 5)} ${PHONE.slice(5)}`;
 
 /** Web counterpart of homedot-mobile-app's HelpScreen — same headline and
  * phone/email contact cards, using tel:/mailto: links instead of the native
@@ -82,6 +83,7 @@ export default function HelpPanel() {
             <Icon name="phone" size={22} />
           </span>
           <span style={{ fontSize: fontSize.base, fontWeight: 700, color: colors.ink }}>Phone</span>
+          <span style={{ fontSize: fontSize.sm, fontWeight: 600, color: colors.primary, overflowWrap: "anywhere" }}>{PHONE_DISPLAY}</span>
           <span style={{ fontSize: fontSize.xs, color: colors.muted, fontWeight: 500 }}>Tap to call</span>
         </a>
 
@@ -113,6 +115,7 @@ export default function HelpPanel() {
             <Icon name="mail" size={22} />
           </span>
           <span style={{ fontSize: fontSize.base, fontWeight: 700, color: colors.ink }}>Email</span>
+          <span style={{ fontSize: fontSize.sm, fontWeight: 600, color: colors.primary, overflowWrap: "anywhere" }}>{EMAIL}</span>
           <span style={{ fontSize: fontSize.xs, color: colors.muted, fontWeight: 500 }}>Tap to email</span>
         </a>
       </div>

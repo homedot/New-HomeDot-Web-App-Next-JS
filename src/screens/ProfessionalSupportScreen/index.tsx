@@ -29,6 +29,7 @@ const wrap: CSSProperties = { maxWidth, margin: "0 auto", padding: `0 ${spacing.
 // hardcoded phone/email (there's no support-ticket API on either side).
 const SUPPORT_PHONE = "7012303017";
 const SUPPORT_EMAIL = "mail@homedotapp.com";
+const SUPPORT_PHONE_DISPLAY = `${SUPPORT_PHONE.slice(0, 5)} ${SUPPORT_PHONE.slice(5)}`;
 
 /** Web counterpart of homedot-mobile-app's HelpScreen — reachable from
  * ProDashboardSidebar's "Support" item. No backend beyond tel:/mailto: links
@@ -126,8 +127,8 @@ export default function ProfessionalSupportScreen() {
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: spacing.lg, marginTop: spacing.xxl, maxWidth: 460, marginInline: "auto" }}>
-                  <ContactCard icon="phone" label="Phone" sub="Tap to call" href={`tel:${SUPPORT_PHONE}`} />
-                  <ContactCard icon="mail" label="Email" sub="Tap to email" href={`mailto:${SUPPORT_EMAIL}`} />
+                  <ContactCard icon="phone" label="Phone" value={SUPPORT_PHONE_DISPLAY} sub="Tap to call" href={`tel:${SUPPORT_PHONE}`} />
+                  <ContactCard icon="mail" label="Email" value={SUPPORT_EMAIL} sub="Tap to email" href={`mailto:${SUPPORT_EMAIL}`} />
                 </div>
 
                 <div
@@ -168,7 +169,7 @@ export default function ProfessionalSupportScreen() {
   );
 }
 
-function ContactCard({ icon, label, sub, href }: { icon: IconName; label: string; sub: string; href: string }) {
+function ContactCard({ icon, label, value, sub, href }: { icon: IconName; label: string; value: string; sub: string; href: string }) {
   return (
     <a
       href={href}
@@ -188,6 +189,7 @@ function ContactCard({ icon, label, sub, href }: { icon: IconName; label: string
         <Icon name={icon} size={20} />
       </span>
       <span style={{ fontSize: fontSize.sm, fontWeight: 700, color: colors.ink }}>{label}</span>
+      <span style={{ fontSize: fontSize.sm, fontWeight: 600, color: colors.primary, overflowWrap: "anywhere" }}>{value}</span>
       <span style={{ fontSize: fontSize.xs, color: colors.muted }}>{sub}</span>
     </a>
   );

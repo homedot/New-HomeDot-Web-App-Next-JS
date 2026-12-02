@@ -14,12 +14,26 @@ import ScrollProgress from "@/components/ScrollProgress";
 import Reveal from "@/components/Reveal";
 import LoginModal, { type LoginModalHandle } from "@/components/LoginModal";
 import { getAuthToken } from "@/utils/authStorage";
-import MarketplaceScreenService, { type PropertyRecord } from "@/services/MarketplaceScreenService";
+import MarketplaceScreenService, { type PropertyRecord, type PropertiesFilterBody } from "@/services/MarketplaceScreenService";
 import MyPropertyDetail from "./MyPropertyDetail";
 
 const wrap: CSSProperties = { maxWidth, margin: "0 auto", padding: `0 ${spacing.xl}px` };
 
 type Purpose = "Buy" | "Rent";
+
+type Paging = { page: number; totalPages: number; total: number };
+const EMPTY_PAGING: Paging = { page: 1, totalPages: 1, total: 0 };
+
+function readPage(res: { success: boolean; data?: PropertiesFilterBody | null }) {
+  const pg = res.success && res.data?.status ? res.data.data?.[0] : undefined;
+  const rows = pg?.data ?? [];
+  return {
+    rows,
+    page: pg?.currentPage ?? 1,
+    totalPages: pg?.totalPages ?? 1,
+    total: pg?.totalCount?.total_rows ?? rows.length,
+  };
+}
 
 function formatPriceINR(amount: number): string {
   if (amount >= 1e7) return `₹${(amount / 1e7).toFixed(amount % 1e7 === 0 ? 0 : 2)} Cr`;
@@ -57,6 +71,8 @@ export default function MyPropertyScreen() {
   const [purpose, setPurpose] = useState<Purpose>("Buy");
   const [lists, setLists] = useState<Record<Purpose, PropertyRecord[]>>({ Buy: [], Rent: [] });
   const [loading, setLoading] = useState(true);
+  const [paging, setPaging] = useState<Record<Purpose, Paging>>({ Buy: EMPTY_PAGING, Rent: EMPTY_PAGING });
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [detail, setDetail] = useState<{ slug: string; purpose: Purpose } | null>(null);
 
@@ -64,13 +80,37 @@ export default function MyPropertyScreen() {
     setLoading(true);
     Promise.all([MarketplaceScreenService.getMyProperties("Buy"), MarketplaceScreenService.getMyProperties("Rent")]).then(
       ([buyRes, rentRes]) => {
+        const buy = readPage(buyRes);
+        const rent = readPage(rentRes);
         setLoading(false);
-        setLists({
-          Buy: buyRes.success && buyRes.data?.status ? (buyRes.data.data?.[0]?.data ?? []) : [],
-          Rent: rentRes.success && rentRes.data?.status ? (rentRes.data.data?.[0]?.data ?? []) : [],
+        setLists({ Buy: buy.rows, Rent: rent.rows });
+        setPaging({
+          Buy: { page: buy.page, totalPages: buy.totalPages, total: buy.total },
+          Rent: { page: rent.page, totalPages: rent.totalPages, total: rent.total },
         });
       },
     );
+  };
+
+  const loadMore = async () => {
+    if (loadingMore) return;
+    const p = purpose;
+    const next = paging[p].page + 1;
+    setLoadingMore(true);
+    const res = await MarketplaceScreenService.getMyProperties(p, next);
+    setLoadingMore(false);
+    const pg = readPage(res);
+    if (!res.success) return;
+    setLists((prev) => {
+      const seen = new Set(prev[p].map((r) => r._id));
+      return { ...prev, [p]: [...prev[p], ...pg.rows.filter((r) => !seen.has(r._id))] };
+    });
+    // An empty page means the list is exhausted — hide the button rather
+    // than offering the same empty page again.
+    setPaging((prev) => ({
+      ...prev,
+      [p]: { page: next, totalPages: pg.rows.length > 0 ? pg.totalPages : next, total: pg.total || prev[p].total },
+    }));
   };
 
   useEffect(() => {
@@ -243,7 +283,7 @@ export default function MyPropertyScreen() {
                 }}
               >
                 <Icon name={p === "Buy" ? "house" : "briefcase"} size={16} /> {p === "Buy" ? "For Sale" : "For Rent"}
-                {lists[p].length > 0 && (
+                {Math.max(paging[p].total, lists[p].length) > 0 && (
                   <span
                     style={{
                       marginLeft: 2,
@@ -255,7 +295,7 @@ export default function MyPropertyScreen() {
                       borderRadius: radius.full,
                     }}
                   >
-                    {lists[p].length}
+                    {Math.max(paging[p].total, lists[p].length)}
                   </span>
                 )}
               </button>
@@ -303,6 +343,14 @@ export default function MyPropertyScreen() {
               <OwnerPropertyCard key={p._id} record={p} onOpen={() => openDetail(p.propertySlug, purpose)} />
             ))}
           </Reveal>
+        )}
+
+        {signedIn && !loading && list.length > 0 && paging[purpose].page < paging[purpose].totalPages && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: spacing.xxl }}>
+            <Button variant="outline" size="lg" onClick={loadMore}>
+              {loadingMore ? "Loading…" : "Show more properties"}
+            </Button>
+          </div>
         )}
       </section>
 
