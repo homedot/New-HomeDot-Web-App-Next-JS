@@ -27,6 +27,7 @@ import MarketplaceScreenService, {
   toMarketplaceProperty,
   toMarketplacePropertyDetail,
   type PropertiesFilterPayload,
+  type PropertyRecord,
   type PropertyTypeRecord,
 } from "@/services/MarketplaceScreenService";
 import { getAuthToken } from "@/utils/authStorage";
@@ -72,6 +73,60 @@ function shortLocationName(address: string, city: string | null): string {
   const first = address.split(",")[0].trim();
   if (first && !/\d/.test(first)) return first;
   return city || address;
+}
+
+// One chip per distinct place in the `nearby` list. The label is the first
+// part of propertySubLocation without digits ("Padamughal, Kochi, Kerala,
+// India" → "Padamughal"; "14/669, Recca Valley Rd, ..." → "Recca Valley Rd"),
+// falling back to the city.
+interface NearbyLocation {
+  name: string;
+  query: string;
+  distanceKm: number | null;
+  count: number;
+}
+
+function nearbyLocationName(r: PropertyRecord): string {
+  const source = (r.propertySubLocation || r.propertyLocation || "").trim();
+  const part = source
+    .split(",")
+    .map((x) => x.trim())
+    .find((x) => x && !/\d/.test(x));
+  return part || r.propertyCity?.trim() || "";
+}
+
+function groupNearbyLocations(
+  records: PropertyRecord[],
+  exclude: string,
+): NearbyLocation[] {
+  const byName = new Map<string, NearbyLocation>();
+  for (const r of records) {
+    const name = nearbyLocationName(r);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (key === exclude.toLowerCase()) continue;
+    const km = r.calcDistance != null ? r.calcDistance / 1000 : null;
+    const existing = byName.get(key);
+    if (existing) {
+      existing.count += 1;
+      if (km != null && (existing.distanceKm == null || km < existing.distanceKm))
+        existing.distanceKm = km;
+    } else {
+      byName.set(key, {
+        name,
+        query: (r.propertySubLocation || r.propertyLocation || name).trim(),
+        distanceKm: km,
+        count: 1,
+      });
+    }
+  }
+  return [...byName.values()].sort(
+    (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity),
+  );
+}
+
+function formatDistance(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
 // Office space and plots have no bedroom/bathroom counts server-side, so
@@ -180,6 +235,9 @@ export default function MarketplaceScreen({
   const [page, setPage] = useState(initialData.page);
   const [totalPages, setTotalPages] = useState(initialData.totalPages);
   const [loading, setLoading] = useState(false);
+  // The response's `nearby` list for the current location search (empty
+  // when no location is applied).
+  const [nearbyRecords, setNearbyRecords] = useState<PropertyRecord[]>([]);
 
   const propertyTypeIdsRef = useRef<string[]>(
     initialData.propertyTypeOptions.map((t) => t._id),
@@ -440,6 +498,20 @@ export default function MarketplaceScreen({
     ? shortLocationName(appliedLocation.address, appliedLocation.city)
     : "";
 
+  const nearbyLocations = useMemo(
+    () => (appliedLocation ? groupNearbyLocations(nearbyRecords, headingLocation) : []),
+    [nearbyRecords, appliedLocation, headingLocation],
+  );
+
+  // Skip any nearby listing already shown in the main results.
+  const nearbyProperties = useMemo(() => {
+    if (!appliedLocation) return [];
+    const shown = new Set(apiProperties.map((p) => p.id));
+    return nearbyRecords
+      .filter((r) => !shown.has(r._id))
+      .map((r) => toMarketplaceProperty(r, purpose));
+  }, [nearbyRecords, appliedLocation, apiProperties, purpose]);
+
   const clearLocation = () => {
     setLocationText("");
     setAppliedLocation(null);
@@ -564,6 +636,9 @@ export default function MarketplaceScreen({
         );
         setPage(result?.currentPage ?? 1);
         setTotalPages(result?.totalPages ?? 1);
+        setNearbyRecords(
+          filterPayload.latitude != null ? (res.data.nearby ?? []) : [],
+        );
       }
     };
     load();
@@ -651,6 +726,8 @@ export default function MarketplaceScreen({
     if (fromDetailSimilar) return fromDetailSimilar.purpose;
     const fromList = apiProperties.find((p) => p.id === id);
     if (fromList) return fromList.purpose;
+    const fromNearby = nearbyProperties.find((p) => p.id === id);
+    if (fromNearby) return fromNearby.purpose;
     return purpose;
   };
 
@@ -1588,6 +1665,30 @@ export default function MarketplaceScreen({
                   </div>
                 )}
 
+                {nearbyLocations.length > 0 && (
+                  <div style={{ marginBottom: spacing.lg }}>
+                    <p
+                      style={{
+                        fontSize: fontSize.sm,
+                        fontWeight: 600,
+                        color: colors.muted,
+                        marginBottom: 8,
+                      }}
+                    >
+                      Nearby locations
+                    </p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {nearbyLocations.map((loc) => (
+                        <NearbyLocationChip
+                          key={loc.name}
+                          location={loc}
+                          onClick={() => geocodeQuery(loc.query)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div
                   ref={resultsListRef}
                   style={
@@ -1687,6 +1788,46 @@ export default function MarketplaceScreen({
                   </>
                 )}
                 </div>
+
+                {nearbyProperties.length > 0 && (
+                  <div style={{ marginTop: spacing.xxl + 6 }}>
+                    <h3
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: "clamp(18px, 2vw, 22px)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Nearby properties
+                    </h3>
+                    <p
+                      style={{
+                        color: colors.muted,
+                        fontSize: fontSize.base,
+                        marginTop: 5,
+                        marginBottom: spacing.lg,
+                      }}
+                    >
+                      {headingLocation
+                        ? `Close to ${headingLocation}`
+                        : "Close to your search"}
+                    </p>
+                    <div
+                      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+                      style={{ gap: spacing.xl }}
+                    >
+                      {nearbyProperties.map((p) => (
+                        <PropertyCard
+                          key={p.id}
+                          property={p}
+                          saved={saved.includes(p.id)}
+                          onSave={toggleSave}
+                          onOpen={() => openDetail(p)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </main>
             </div>
           </section>
@@ -2008,6 +2149,44 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
       }}
     >
       {label} <Icon name="close" size={13} />
+    </button>
+  );
+}
+
+function NearbyLocationChip({
+  location,
+  onClick,
+}: {
+  location: NearbyLocation;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`Search properties in ${location.name}`}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        fontSize: fontSize.xs + 0.5,
+        fontWeight: 600,
+        color: colors.ink2,
+        background: colors.card,
+        border: `1px solid ${colors.line}`,
+        padding: "7px 12px",
+        borderRadius: radius.full,
+      }}
+    >
+      <span style={{ display: "flex", color: colors.primary }}>
+        <Icon name="location" size={13} />
+      </span>
+      {location.name}
+      {location.distanceKm != null && (
+        <span style={{ fontWeight: 500, color: colors.muted }}>
+          · {formatDistance(location.distanceKm)}
+        </span>
+      )}
     </button>
   );
 }

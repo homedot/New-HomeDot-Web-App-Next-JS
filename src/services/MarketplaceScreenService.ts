@@ -52,6 +52,9 @@ export interface PropertyRecord {
   // Present on properties-filter list records; absent on similarProperties
   // records (see toMarketplaceProperty's fallback).
   propertyType?: string;
+  // Distance in meters from the searched latitude/longitude. Only set when
+  // the filter request carried coordinates.
+  calcDistance?: number;
 }
 
 export interface PropertiesFilterPage {
@@ -65,6 +68,9 @@ export interface PropertiesFilterBody {
   status: boolean;
   message: string;
   data: PropertiesFilterPage[];
+  // Listings just outside the searched location, nearest first. Only
+  // returned for a location (latitude/longitude) search.
+  nearby?: PropertyRecord[];
 }
 
 export interface PropertyTypeDetailRecord {
