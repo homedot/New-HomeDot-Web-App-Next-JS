@@ -22,6 +22,7 @@ import {
   sanitizeDecimalInput,
   sanitizeIntegerInput,
   type AllFieldKey,
+  type FieldKey,
   type ListingPurpose,
   type PropertyFormState,
   type PropertyKind,
@@ -86,6 +87,7 @@ export default function DetailsStep({
   onBack,
   onContinue,
   hideConsultant,
+  extraFields = [],
 }: {
   kind: PropertyKind;
   typeName: string;
@@ -96,11 +98,15 @@ export default function DetailsStep({
   onContinue: () => void;
   // The edit flow doesn't load or resend the consultant, so it opts out.
   hideConsultant?: boolean;
+  // Edit flow only: fields outside this kind's KIND_FIELDS that the listing
+  // already has a saved value for, so they stay visible and editable (left
+  // optional — getMissingFields still only requires the kind's own fields).
+  extraFields?: FieldKey[];
 }) {
   const canSeeConsultant = useProfileStore((s) => canSetPropertyConsultant(s.profile));
   const showConsultant = canSeeConsultant && !hideConsultant;
-  const fields = KIND_FIELDS[kind];
-  const has = (key: (typeof fields)[number]) => fields.includes(key);
+  const fields: FieldKey[] = [...KIND_FIELDS[kind], ...extraFields];
+  const has = (key: FieldKey) => fields.includes(key);
   const set = <K extends keyof PropertyFormState>(key: K, value: PropertyFormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 

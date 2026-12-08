@@ -101,6 +101,9 @@ export default function ProfessionalDetail({
     [],
   );
   const [showSuggestions, setShowSuggestions] = useState(false);
+  // Keyboard-highlighted suggestion (-1 = none) — lets ArrowUp/ArrowDown move
+  // through the dropdown and Enter pick the highlighted place.
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [locationError, setLocationError] = useState(false);
   const [locatingMe, setLocatingMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -193,6 +196,7 @@ export default function ProfessionalDetail({
         (predictions, status) => {
           if (status === "OK" && predictions?.length) {
             setSuggestions(predictions);
+            setActiveSuggestion(-1);
             setShowSuggestions(true);
             setLocationError(false);
           } else {
@@ -208,6 +212,7 @@ export default function ProfessionalDetail({
   const selectSuggestion = (prediction: GoogleMapsPlacePrediction) => {
     setShowSuggestions(false);
     setSuggestions([]);
+    setActiveSuggestion(-1);
     const google = googleMapsRef.current;
     if (!google) return;
     new google.maps.Geocoder().geocode(
@@ -226,6 +231,47 @@ export default function ProfessionalDetail({
         }
       },
     );
+  };
+
+  const onLocationKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape" && showSuggestions) {
+      e.preventDefault();
+      setShowSuggestions(false);
+      setActiveSuggestion(-1);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter")
+      return;
+    if (suggestions.length === 0) return;
+    if (e.key === "Enter") {
+      // Only intercept Enter while a suggestion is highlighted — otherwise
+      // it keeps submitting the form as before.
+      if (!showSuggestions || activeSuggestion < 0) return;
+      e.preventDefault();
+      const picked = suggestions[activeSuggestion];
+      if (picked) selectSuggestion(picked);
+      return;
+    }
+    e.preventDefault();
+    // Reopen a dropdown that was dismissed (Escape / outside click) without
+    // moving the highlight on that first press.
+    if (!showSuggestions) {
+      setShowSuggestions(true);
+      return;
+    }
+    const last = suggestions.length - 1;
+    const next =
+      e.key === "ArrowDown"
+        ? activeSuggestion >= last
+          ? 0
+          : activeSuggestion + 1
+        : activeSuggestion <= 0
+          ? last
+          : activeSuggestion - 1;
+    setActiveSuggestion(next);
+    document
+      .getElementById(`pd-location-option-${next}`)
+      ?.scrollIntoView({ block: "nearest" });
   };
 
   const locateCurrentPosition = () => {
@@ -1498,6 +1544,18 @@ export default function ProfessionalDetail({
                           onFocus={() =>
                             suggestions.length > 0 && setShowSuggestions(true)
                           }
+                          onKeyDown={onLocationKeyDown}
+                          role="combobox"
+                          aria-autocomplete="list"
+                          aria-expanded={
+                            showSuggestions && suggestions.length > 0
+                          }
+                          aria-controls="pd-location-listbox"
+                          aria-activedescendant={
+                            showSuggestions && activeSuggestion >= 0
+                              ? `pd-location-option-${activeSuggestion}`
+                              : undefined
+                          }
                           placeholder="Where do you need this service?"
                           autoComplete="off"
                           style={{
@@ -1611,6 +1669,8 @@ export default function ProfessionalDetail({
 
                       {showSuggestions && suggestions.length > 0 && (
                         <div
+                          id="pd-location-listbox"
+                          role="listbox"
                           style={{
                             position: "absolute",
                             top: "calc(100% + 6px)",
@@ -1628,9 +1688,18 @@ export default function ProfessionalDetail({
                           {suggestions.map((s, i) => (
                             <button
                               key={s.place_id}
+                              id={`pd-location-option-${i}`}
                               type="button"
+                              role="option"
+                              aria-selected={i === activeSuggestion}
+                              tabIndex={-1}
                               onClick={() => selectSuggestion(s)}
+                              onMouseEnter={() => setActiveSuggestion(i)}
                               style={{
+                                background:
+                                  i === activeSuggestion
+                                    ? colors.primarySoft
+                                    : "transparent",
                                 display: "flex",
                                 alignItems: "center",
                                 gap: 9,

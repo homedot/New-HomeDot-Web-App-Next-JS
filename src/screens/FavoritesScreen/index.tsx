@@ -438,7 +438,6 @@ export default function FavoritesScreen() {
               }
             />
           )}
-
         {tab === "properties" && state === "ready" && favorites.length > 0 && (
           <Reveal
             stagger

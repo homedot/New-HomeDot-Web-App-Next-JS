@@ -23,8 +23,10 @@ import {
   getMinPrice,
   getMissingFields,
   initialFormState,
+  KIND_FIELDS,
   KIND_ICON,
   resolveKind,
+  type FieldKey,
   type PropertyFormState,
   type PropertyKind,
   type UploadedImage,
@@ -104,6 +106,12 @@ function formatBedrooms(bedrooms?: string): string | null {
 // undefined (ApiService.get does no runtime validation, so a mismatched key
 // never surfaces as an error) even though the owner entered real values.
 // Read both spellings defensively rather than trusting the declared type.
+// Every per-kind form field, for spotting saved values outside the
+// resolved kind's own KIND_FIELDS (see editExtraFields).
+const ALL_FIELD_KEYS: FieldKey[] = Array.from(
+  new Set(Object.values(KIND_FIELDS).flat()),
+);
+
 function rawNumeric(
   record: PropertyDetailRecord,
   ...keys: string[]
@@ -146,6 +154,12 @@ export default function MyPropertyDetail({
   const mapDivRef = useRef<HTMLDivElement>(null);
 
   const [editForm, setEditForm] = useState<PropertyFormState>(initialFormState);
+  // Fields the listing has a saved value for but that `kind` doesn't list in
+  // KIND_FIELDS — e.g. Road width / No. of floors on a listing whose type
+  // resolved to a different kind (propertyTypeDetails can come back empty,
+  // so `kind` is sometimes a guess). Kept visible/editable and resent on
+  // save instead of silently disappearing from the edit form.
+  const [editExtraFields, setEditExtraFields] = useState<FieldKey[]>([]);
   const [editImages, setEditImages] = useState<UploadedImage[]>([]);
   const [locationTouched, setLocationTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -471,7 +485,7 @@ export default function MyPropertyDetail({
   const startEdit = () => {
     setSubmitError(null);
     setLocationTouched(false);
-    setEditForm({
+    const seeded: PropertyFormState = {
       ...initialFormState,
       title: detail.propertyAdTitle,
       description: detail.description ?? "",
@@ -528,7 +542,16 @@ export default function MyPropertyDetail({
           ...customTitles.map((title, i) => ({ id: Date.now() + i, title })),
         ];
       })(),
-    });
+    };
+    setEditForm(seeded);
+    const kindFields = KIND_FIELDS[kind];
+    setEditExtraFields(
+      ALL_FIELD_KEYS.filter((key) => {
+        if (kindFields.includes(key)) return false;
+        const v = seeded[key];
+        return Array.isArray(v) ? v.length > 0 : String(v ?? "").trim() !== "";
+      }),
+    );
     setEditImages(images.map((img) => ({ id: img._id, url: img.imageFile })));
     setMode("editDetails");
 
@@ -599,6 +622,7 @@ export default function MyPropertyDetail({
       propertyType,
       editForm,
       editImages.map((i) => i.id),
+      editExtraFields,
     );
     // The edit form never loads the saved consultant, so don't overwrite it
     // with the "" buildPropertyPayload defaults to.
@@ -757,6 +781,7 @@ export default function MyPropertyDetail({
             {mode === "editDetails" && (
               <DetailsStep
                 kind={kind}
+                extraFields={editExtraFields}
                 hideConsultant
                 typeName={typeName}
                 purpose={purpose}

@@ -505,10 +505,14 @@ export function buildPropertyPayload(
   propertyType: PropertyTypeRecord,
   form: PropertyFormState,
   imageIds: string[],
+  // Edit flow only: fields outside this kind's KIND_FIELDS that the listing
+  // already has a saved value for (see MyPropertyDetail's startEdit) — sent
+  // too, so an edit never silently drops previously saved data.
+  extraFields: FieldKey[] = [],
 ): CreatePropertyPayload {
   const kind = resolveKind(propertyType.propertyType);
-  const fields = KIND_FIELDS[kind];
-  const has = (key: (typeof fields)[number]) => fields.includes(key);
+  const fields: FieldKey[] = [...KIND_FIELDS[kind], ...extraFields];
+  const has = (key: FieldKey) => fields.includes(key);
   const num = (v: string) => (v.trim() ? parseInt(v, 10) : undefined);
   // buildUpArea/carpetArea/roadWidth allow a decimal point and, sometimes, a
   // range like "1232.22 - 3000.33" (see sanitizeDecimalInput). The API field
