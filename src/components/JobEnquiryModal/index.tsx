@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow } from "@/utils/size";
 import Icon from "@/components/Icon";
+import { useListboxNav } from "@/hooks/useListboxNav";
 import Button from "@/components/Button";
 import LandingScreenService, {
   toServiceCategoryCard,
@@ -243,6 +244,29 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
       setLocationError(false);
     };
 
+    // Keyboard (ArrowUp/ArrowDown/Enter/Escape) navigation for the dropdowns.
+    const categoryItems = categoriesLoading ? NO_CATEGORIES : categories;
+    const categoryNav = useListboxNav({
+      items: categoryItems,
+      open: showCategoryMenu,
+      setOpen: setShowCategoryMenu,
+      onSelect: (i) => {
+        setCategory(categoryItems[i]);
+        setShowCategoryMenu(false);
+      },
+      initialIndex: category
+        ? categoryItems.findIndex((c) => c.id === category.id)
+        : -1,
+    });
+
+    const locationNav = useListboxNav({
+      items: suggestions,
+      open: showSuggestions,
+      setOpen: setShowSuggestions,
+      onSelect: (i) => selectSuggestion(suggestions[i]),
+      mode: "combobox",
+    });
+
     const submit = async (e: FormEvent) => {
       e.preventDefault();
       if (!category) {
@@ -397,7 +421,7 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
                       type="button"
                       onClick={() => setShowCategoryMenu((v) => !v)}
                       aria-haspopup="listbox"
-                      aria-expanded={showCategoryMenu}
+                      {...categoryNav.triggerProps}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -441,7 +465,7 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
 
                     {showCategoryMenu && (
                       <div
-                        role="listbox"
+                        {...categoryNav.listboxProps}
                         style={{
                           position: "absolute",
                           top: "calc(100% + 6px)",
@@ -467,9 +491,11 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
                             Couldn&apos;t load categories. Try again shortly.
                           </p>
                         ) : (
-                          categories.map((c) => (
+                          categories.map((c, i) => (
                             <CategoryMenuOption
                               key={c.id}
+                              {...categoryNav.optionProps(i)}
+                              active={categoryNav.activeIndex === i}
                               category={c}
                               selected={category?.id === c.id}
                               onClick={() => {
@@ -503,6 +529,7 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
                         value={locationText}
                         onChange={(e) => onLocationInputChange(e.target.value)}
                         onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                        {...locationNav.triggerProps}
                         placeholder="Where do you need this service?"
                         autoComplete="off"
                         style={{
@@ -540,6 +567,7 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
 
                     {showSuggestions && suggestions.length > 0 && (
                       <div
+                        {...locationNav.listboxProps}
                         style={{
                           position: "absolute",
                           top: "calc(100% + 6px)",
@@ -558,8 +586,12 @@ const JobEnquiryModal = forwardRef<JobEnquiryModalHandle>(
                           <button
                             key={s.place_id}
                             type="button"
+                            {...locationNav.optionProps(i)}
+                            role="option"
+                            aria-selected={i === locationNav.activeIndex}
                             onClick={() => selectSuggestion(s)}
                             style={{
+                              background: i === locationNav.activeIndex ? colors.primarySoft : "transparent",
                               display: "flex",
                               alignItems: "center",
                               gap: 9,
@@ -637,18 +669,29 @@ function FieldLabel({ label, children }: { label: string; children: ReactNode })
 
 // Mirrors MarketplaceScreen's TypeMenuOption — same row styling/hover, plus
 // the category's own icon alongside its professional count.
+// Stable empty list for the category dropdown while it's loading.
+const NO_CATEGORIES: ServiceCategoryCard[] = [];
+
 function CategoryMenuOption({
   category,
   selected,
+  active = false,
   onClick,
+  ...optionProps
 }: {
   category: ServiceCategoryCard;
   selected: boolean;
+  /** Highlighted by keyboard navigation (or hover). */
+  active?: boolean;
   onClick: () => void;
+  id?: string;
+  tabIndex?: number;
+  onMouseEnter?: () => void;
 }) {
   return (
     <button
       type="button"
+      {...optionProps}
       role="option"
       aria-selected={selected}
       onClick={onClick}
@@ -664,7 +707,10 @@ function CategoryMenuOption({
         fontSize: fontSize.sm + 0.5,
         fontWeight: selected ? 600 : 500,
         color: selected ? colors.primary : colors.ink2,
-        background: selected ? colors.primarySoft : "transparent",
+        background: selected ? colors.primarySoft : active ? "#F5F5F7" : "transparent",
+        // The selected row is already tinted — ring it so the keyboard
+        // highlight stays visible when it lands there.
+        boxShadow: active && selected ? `inset 0 0 0 1.5px ${colors.primary}` : "none",
       }}
     >
       <Icon name={category.icon} size={16} color={selected ? colors.primary : colors.muted} />

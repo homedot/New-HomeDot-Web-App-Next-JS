@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow } from "@/utils/size";
 import Icon from "@/components/Icon";
+import { useListboxNav } from "@/hooks/useListboxNav";
 import ProfessionalDashboardService, {
   type InitiateProjectPayload,
   type ProfessionalEnquiryRecord,
@@ -129,6 +130,15 @@ export default function InitiateProjectModal({
     setShowSuggestions(false);
   };
 
+  // Keyboard (ArrowUp/ArrowDown/Enter/Escape) navigation for the suggestions.
+  const locationNav = useListboxNav({
+    items: suggestions,
+    open: showSuggestions,
+    setOpen: setShowSuggestions,
+    onSelect: (i) => selectSuggestion(suggestions[i]),
+    mode: "combobox",
+  });
+
   const uploadOne = async (item: ImageItem) => {
     if (!item.file) return;
     const res = await ProfessionalDashboardService.uploadProjectImage(item.file);
@@ -221,6 +231,7 @@ export default function InitiateProjectModal({
                 value={location}
                 onChange={(e) => onLocationInputChange(e.target.value)}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                {...locationNav.triggerProps}
                 placeholder="Search site address"
                 autoComplete="off"
                 style={{ ...inputStyle(touched && !location.trim()), paddingRight: 36 }}
@@ -245,6 +256,7 @@ export default function InitiateProjectModal({
 
               {showSuggestions && suggestions.length > 0 && (
                 <div
+                  {...locationNav.listboxProps}
                   style={{
                     position: "absolute",
                     top: "calc(100% + 6px)",
@@ -263,8 +275,12 @@ export default function InitiateProjectModal({
                     <button
                       key={s.place_id}
                       type="button"
+                      {...locationNav.optionProps(i)}
+                      role="option"
+                      aria-selected={i === locationNav.activeIndex}
                       onClick={() => selectSuggestion(s)}
                       style={{
+                        background: i === locationNav.activeIndex ? colors.primarySoft : "transparent",
                         display: "flex",
                         alignItems: "center",
                         gap: 9,

@@ -13,6 +13,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow, maxWidth } from "@/utils/size";
 import Icon from "@/components/Icon";
+import { useListboxNav } from "@/hooks/useListboxNav";
 import Button from "@/components/Button";
 import PropertyCard from "@/components/PropertyCard";
 import SiteNav from "@/components/SiteNav";
@@ -577,6 +578,44 @@ export default function MarketplaceScreen({
     }
   };
 
+  // Keyboard (ArrowUp/ArrowDown/Enter/Escape) navigation for the dropdowns.
+  const locationNav = useListboxNav({
+    items: suggestions,
+    open: showSuggestions,
+    setOpen: setShowSuggestions,
+    onSelect: (i) => selectSuggestion(suggestions[i]),
+    mode: "combobox",
+  });
+
+  // "All property types" (null) first, then each type — same order as rendered.
+  const typeMenuItems = useMemo(
+    () => [null, ...propertyTypeOptions],
+    [propertyTypeOptions],
+  );
+  const typeNav = useListboxNav({
+    items: typeMenuItems,
+    open: showTypeMenu,
+    setOpen: setShowTypeMenu,
+    onSelect: (i) => {
+      selectPropertyType(typeMenuItems[i]);
+      setShowTypeMenu(false);
+    },
+    initialIndex: selectedPropertyType
+      ? typeMenuItems.findIndex((t) => t?._id === selectedPropertyType._id)
+      : 0,
+  });
+
+  const sortNav = useListboxNav({
+    items: SORT_OPTIONS,
+    open: showSortMenu,
+    setOpen: setShowSortMenu,
+    onSelect: (i) => {
+      setSort(SORT_OPTIONS[i].value);
+      setShowSortMenu(false);
+    },
+    initialIndex: SORT_OPTIONS.findIndex((o) => o.value === sort),
+  });
+
   // "5+" has no exact BHK value server-side — the real API's enum tops out
   // at 4_PLUS_BHK (matches the mobile app's filter payload).
   const filterPayload = useMemo((): PropertiesFilterPayload => {
@@ -1114,7 +1153,10 @@ export default function MarketplaceScreen({
                         geocodeQuery(locationInputRef.current?.value ?? "");
                       });
                     }}
+                    {...locationNav.triggerProps}
                     onKeyDown={(e) => {
+                      locationNav.onKeyDown(e);
+                      if (e.defaultPrevented) return;
                       if (e.key === "Enter") {
                         e.preventDefault();
                         applyTypedLocation();
@@ -1230,6 +1272,7 @@ export default function MarketplaceScreen({
 
                 {showSuggestions && suggestions.length > 0 && (
                   <div
+                    {...locationNav.listboxProps}
                     style={{
                       position: "absolute",
                       top: "calc(100% + 6px)",
@@ -1250,8 +1293,15 @@ export default function MarketplaceScreen({
                       <button
                         key={s.place_id}
                         type="button"
+                        {...locationNav.optionProps(i)}
+                        role="option"
+                        aria-selected={i === locationNav.activeIndex}
                         onClick={() => selectSuggestion(s)}
                         style={{
+                          background:
+                            i === locationNav.activeIndex
+                              ? colors.primarySoft
+                              : "transparent",
                           display: "flex",
                           alignItems: "center",
                           gap: 10,
@@ -1289,7 +1339,7 @@ export default function MarketplaceScreen({
                   type="button"
                   onClick={() => setShowTypeMenu((v) => !v)}
                   aria-haspopup="listbox"
-                  aria-expanded={showTypeMenu}
+                  {...typeNav.triggerProps}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -1335,7 +1385,7 @@ export default function MarketplaceScreen({
 
                 {showTypeMenu && (
                   <div
-                    role="listbox"
+                    {...typeNav.listboxProps}
                     style={{
                       position: "absolute",
                       top: "calc(100% + 6px)",
@@ -1353,6 +1403,8 @@ export default function MarketplaceScreen({
                     }}
                   >
                     <TypeMenuOption
+                      {...typeNav.optionProps(0)}
+                      active={typeNav.activeIndex === 0}
                       label="All property types"
                       selected={!selectedPropertyType}
                       onClick={() => {
@@ -1360,9 +1412,11 @@ export default function MarketplaceScreen({
                         setShowTypeMenu(false);
                       }}
                     />
-                    {propertyTypeOptions.map((t) => (
+                    {propertyTypeOptions.map((t, i) => (
                       <TypeMenuOption
                         key={t._id}
+                        {...typeNav.optionProps(i + 1)}
+                        active={typeNav.activeIndex === i + 1}
                         label={t.propertyType}
                         count={t.propertyCount ?? undefined}
                         selected={selectedPropertyType?._id === t._id}
@@ -1548,7 +1602,7 @@ export default function MarketplaceScreen({
                         type="button"
                         onClick={() => setShowSortMenu((v) => !v)}
                         aria-haspopup="listbox"
-                        aria-expanded={showSortMenu}
+                        {...sortNav.triggerProps}
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
@@ -1583,7 +1637,7 @@ export default function MarketplaceScreen({
 
                       {showSortMenu && (
                         <div
-                          role="listbox"
+                          {...sortNav.listboxProps}
                           style={{
                             position: "absolute",
                             top: "calc(100% + 6px)",
@@ -1598,9 +1652,11 @@ export default function MarketplaceScreen({
                             padding: 6,
                           }}
                         >
-                          {SORT_OPTIONS.map((opt) => (
+                          {SORT_OPTIONS.map((opt, i) => (
                             <TypeMenuOption
                               key={opt.value}
+                              {...sortNav.optionProps(i)}
+                              active={sortNav.activeIndex === i}
                               label={opt.label}
                               selected={sort === opt.value}
                               onClick={() => {
@@ -1632,7 +1688,7 @@ export default function MarketplaceScreen({
                     )}
                     {appliedLocation && (
                       <Chip
-                        label={appliedLocation.city || appliedLocation.address}
+                        label={headingLocation || appliedLocation.address}
                         onRemove={clearLocation}
                       />
                     )}
@@ -2050,16 +2106,24 @@ function TypeMenuOption({
   label,
   count,
   selected,
+  active = false,
   onClick,
+  ...optionProps
 }: {
   label: string;
   count?: number;
   selected: boolean;
+  /** Highlighted by keyboard navigation (or hover). */
+  active?: boolean;
   onClick: () => void;
+  id?: string;
+  tabIndex?: number;
+  onMouseEnter?: () => void;
 }) {
   return (
     <button
       type="button"
+      {...optionProps}
       role="option"
       aria-selected={selected}
       onClick={onClick}
@@ -2075,7 +2139,15 @@ function TypeMenuOption({
         fontSize: fontSize.sm + 0.5,
         fontWeight: selected ? 600 : 500,
         color: selected ? colors.primary : colors.ink2,
-        background: selected ? colors.primarySoft : "transparent",
+        background: selected
+          ? colors.primarySoft
+          : active
+            ? "#F5F5F7"
+            : "transparent",
+        // The selected row is already tinted — ring it so the keyboard
+        // highlight stays visible when it lands there.
+        boxShadow:
+          active && selected ? `inset 0 0 0 1.5px ${colors.primary}` : "none",
       }}
     >
       <span

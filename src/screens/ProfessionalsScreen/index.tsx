@@ -12,6 +12,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow, maxWidth } from "@/utils/size";
 import Icon from "@/components/Icon";
+import { useListboxNav } from "@/hooks/useListboxNav";
 import Button from "@/components/Button";
 import ProCard, { type Professional } from "@/components/ProCard";
 import SiteNav from "@/components/SiteNav";
@@ -414,6 +415,26 @@ export default function ProfessionalsScreen({
     if (appliedLocation?.address === q) return;
     geocodeQuery(q);
   };
+
+  // Keyboard (ArrowUp/ArrowDown/Enter/Escape) navigation for the dropdowns.
+  const locationNav = useListboxNav({
+    items: suggestions,
+    open: showSuggestions,
+    setOpen: setShowSuggestions,
+    onSelect: (i) => selectSuggestion(suggestions[i]),
+    mode: "combobox",
+  });
+
+  const sortNav = useListboxNav({
+    items: SORT_OPTIONS,
+    open: showSortMenu,
+    setOpen: setShowSortMenu,
+    onSelect: (i) => {
+      setSort(SORT_OPTIONS[i].value);
+      setShowSortMenu(false);
+    },
+    initialIndex: SORT_OPTIONS.findIndex((o) => o.value === sort),
+  });
 
   const filterQuery = useMemo((): ProfessionalsFilterQuery => {
     const b = budget != null ? budgetBuckets[budget] : null;
@@ -932,7 +953,10 @@ export default function ProfessionalsScreen({
                         geocodeQuery(locationInputRef.current?.value ?? "");
                       });
                     }}
+                    {...locationNav.triggerProps}
                     onKeyDown={(e) => {
+                      locationNav.onKeyDown(e);
+                      if (e.defaultPrevented) return;
                       if (e.key === "Enter") {
                         e.preventDefault();
                         applyTypedLocation();
@@ -1047,6 +1071,7 @@ export default function ProfessionalsScreen({
 
                 {showSuggestions && suggestions.length > 0 && (
                   <div
+                    {...locationNav.listboxProps}
                     style={{
                       position: "absolute",
                       top: "calc(100% + 6px)",
@@ -1067,8 +1092,15 @@ export default function ProfessionalsScreen({
                       <button
                         key={s.place_id}
                         type="button"
+                        {...locationNav.optionProps(i)}
+                        role="option"
+                        aria-selected={i === locationNav.activeIndex}
                         onClick={() => selectSuggestion(s)}
                         style={{
+                          background:
+                            i === locationNav.activeIndex
+                              ? colors.primarySoft
+                              : "transparent",
                           display: "flex",
                           alignItems: "center",
                           gap: 10,
@@ -1285,7 +1317,7 @@ export default function ProfessionalsScreen({
                         type="button"
                         onClick={() => setShowSortMenu((v) => !v)}
                         aria-haspopup="listbox"
-                        aria-expanded={showSortMenu}
+                        {...sortNav.triggerProps}
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
@@ -1320,7 +1352,7 @@ export default function ProfessionalsScreen({
 
                       {showSortMenu && (
                         <div
-                          role="listbox"
+                          {...sortNav.listboxProps}
                           style={{
                             position: "absolute",
                             top: "calc(100% + 6px)",
@@ -1335,9 +1367,11 @@ export default function ProfessionalsScreen({
                             padding: 6,
                           }}
                         >
-                          {SORT_OPTIONS.map((opt) => (
+                          {SORT_OPTIONS.map((opt, i) => (
                             <SortMenuOption
                               key={opt.value}
+                              {...sortNav.optionProps(i)}
+                              active={sortNav.activeIndex === i}
                               label={opt.label}
                               selected={sort === opt.value}
                               onClick={() => {
@@ -1898,15 +1932,23 @@ function RadioRow({
 function SortMenuOption({
   label,
   selected,
+  active = false,
   onClick,
+  ...optionProps
 }: {
   label: string;
   selected: boolean;
+  /** Highlighted by keyboard navigation (or hover). */
+  active?: boolean;
   onClick: () => void;
+  id?: string;
+  tabIndex?: number;
+  onMouseEnter?: () => void;
 }) {
   return (
     <button
       type="button"
+      {...optionProps}
       role="option"
       aria-selected={selected}
       onClick={onClick}
@@ -1922,7 +1964,15 @@ function SortMenuOption({
         fontSize: fontSize.sm + 0.5,
         fontWeight: selected ? 600 : 500,
         color: selected ? colors.primary : colors.ink2,
-        background: selected ? colors.primarySoft : "transparent",
+        background: selected
+          ? colors.primarySoft
+          : active
+            ? "#F5F5F7"
+            : "transparent",
+        // The selected row is already tinted — ring it so the keyboard
+        // highlight stays visible when it lands there.
+        boxShadow:
+          active && selected ? `inset 0 0 0 1.5px ${colors.primary}` : "none",
       }}
     >
       <span
