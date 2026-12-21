@@ -22,7 +22,7 @@ type Point = { x: number; y: number };
 
 /** Buckets `projects` by startDate into the trailing 6 calendar months
  * (current month included). Only counts projects whose page has already
- * been fetched into the dashboard's ongoing/completed/cancelled lists —
+ * been fetched into the dashboard's ongoing/completed lists —
  * same "counts what's loaded" convention the tab bar badges already use —
  * so this reads as a directional recent-activity view, not an audited total. */
 function useMonthlyBuckets(projects: ProfessionalProjectRecord[]): MonthBucket[] {

@@ -8,12 +8,11 @@ import Icon from "@/components/Icon";
 import Reveal from "@/components/Reveal";
 
 const GREEN = "#22c55e"; // same "good/live" green as .pdash-pulse-dot
-const RED = "#C0392B"; // same tone ProfessionalDashboardScreen already uses for roleError
 
 type Segment = { label: string; value: number; color: string };
 
 /** Performance overview panel for the professional dashboard — a donut of
- * the project pipeline (ongoing/completed/cancelled, the same three buckets
+ * the project pipeline (ongoing/completed, the same two buckets
  * the tab bar already counts) plus a few progress bars derived from data
  * this screen already fetches (no new endpoint). Chrome-less (no card
  * background/border/shadow of its own) — it sits flush inside the
@@ -25,25 +24,22 @@ type Segment = { label: string; value: number; color: string };
 export default function ProDashboardAnalytics({
   ongoing,
   completed,
-  cancelled,
   jobCount,
   directCount,
   rating,
 }: {
   ongoing: number;
   completed: number;
-  cancelled: number;
   jobCount: number;
   directCount: number;
   rating: number;
 }) {
-  const totalProjects = ongoing + completed + cancelled;
+  const totalProjects = ongoing + completed;
   const totalEnquiries = jobCount + directCount;
 
   const segments: Segment[] = [
     { label: "Ongoing", value: ongoing, color: colors.accent },
     { label: "Completed", value: completed, color: GREEN },
-    { label: "Cancelled", value: cancelled, color: RED },
   ];
 
   const completionPct = totalProjects > 0 ? (completed / totalProjects) * 100 : 0;

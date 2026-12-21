@@ -43,12 +43,18 @@ export default function InitiateProjectModal({
   onSubmit: (payload: InitiateProjectPayload) => Promise<void>;
 }) {
   const [projectName, setProjectName] = useState("");
+  // `locationText` is what the input shows; `location` is what gets saved.
+  // Typing clears `location` until a suggestion is picked, so free text is
+  // never submitted. The enquiry's own address counts as already picked.
+  const [locationText, setLocationText] = useState(enquiry.location || "");
   const [location, setLocation] = useState(enquiry.location || "");
+  const [locationBlurred, setLocationBlurred] = useState(false);
   const [suggestions, setSuggestions] = useState<GoogleMapsPlacePrediction[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const locationFieldRef = useRef<HTMLDivElement | null>(null);
   const googleMapsRef = useRef<GoogleMapsNamespace | null>(null);
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestRequestId = useRef(0);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [touched, setTouched] = useState(false);
@@ -75,7 +81,8 @@ export default function InitiateProjectModal({
         if (!cancelled) googleMapsRef.current = google;
       })
       .catch(() => {
-        // Degrade silently — the field still accepts free text.
+        // Degrade silently — no suggestions, but the enquiry's prefilled
+        // address can still be submitted.
       });
     return () => {
       cancelled = true;
@@ -92,7 +99,10 @@ export default function InitiateProjectModal({
   }, [showSuggestions]);
 
   const onLocationInputChange = (value: string) => {
-    setLocation(value);
+    setLocationText(value);
+    setLocation("");
+    setLocationBlurred(false);
+    const requestId = ++suggestRequestId.current;
     if (suggestTimer.current) clearTimeout(suggestTimer.current);
     const q = value.trim();
     if (q.length < 1) {
@@ -106,6 +116,8 @@ export default function InitiateProjectModal({
       new google.maps.places.AutocompleteService().getPlacePredictions(
         { input: q, componentRestrictions: { country: "in" } },
         (predictions, status) => {
+          // Superseded by newer typing, a pick or a clear.
+          if (suggestRequestId.current !== requestId) return;
           if (status === "OK" && predictions?.length) {
             setSuggestions(predictions);
             setShowSuggestions(true);
@@ -118,13 +130,22 @@ export default function InitiateProjectModal({
     }, 300);
   };
 
+  const cancelSuggest = () => {
+    suggestRequestId.current++;
+    if (suggestTimer.current) clearTimeout(suggestTimer.current);
+  };
+
   const selectSuggestion = (prediction: GoogleMapsPlacePrediction) => {
+    cancelSuggest();
+    setLocationText(prediction.description);
     setLocation(prediction.description);
     setSuggestions([]);
     setShowSuggestions(false);
   };
 
   const clearLocation = () => {
+    cancelSuggest();
+    setLocationText("");
     setLocation("");
     setSuggestions([]);
     setShowSuggestions(false);
@@ -173,6 +194,19 @@ export default function InitiateProjectModal({
     setItems((prev) => prev.map((i) => (i.key === item.key ? { ...i, status: "uploading" } : i)));
     uploadOne(item);
   };
+
+  // Typed but not picked: flagged on leaving the field or on submit, not
+  // while the user is still typing or choosing.
+  const locationError =
+    location.trim() || showSuggestions
+      ? undefined
+      : locationText.trim()
+        ? touched || locationBlurred
+          ? "Pick a location from the suggestions"
+          : undefined
+        : touched
+          ? "Required"
+          : undefined;
 
   const uploading = items.some((i) => i.status === "uploading");
   const doneImageIds = items.filter((i) => i.status === "done" && i.imageId).map((i) => i.imageId as string);
@@ -225,18 +259,19 @@ export default function InitiateProjectModal({
             />
           </Field>
 
-          <Field label="Location" error={touched && !location.trim() ? "Required" : undefined}>
+          <Field label="Location" error={locationError}>
             <div ref={locationFieldRef} style={{ position: "relative" }}>
               <input
-                value={location}
+                value={locationText}
                 onChange={(e) => onLocationInputChange(e.target.value)}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                onBlur={() => setLocationBlurred(true)}
                 {...locationNav.triggerProps}
                 placeholder="Search site address"
                 autoComplete="off"
-                style={{ ...inputStyle(touched && !location.trim()), paddingRight: 36 }}
+                style={{ ...inputStyle(!!locationError), paddingRight: 36 }}
               />
-              {location.trim().length > 0 && (
+              {locationText.trim().length > 0 && (
                 <button
                   type="button"
                   onClick={clearLocation}

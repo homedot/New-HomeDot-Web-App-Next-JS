@@ -63,7 +63,9 @@ const wrap: CSSProperties = {
   padding: `0 ${spacing.xl}px`,
 };
 
-type ProjectTab = "ongoing" | "completed" | "cancelled";
+// The API also returns cancelled projects; they are deliberately not shown
+// (or counted) anywhere on this dashboard.
+type ProjectTab = "ongoing" | "completed";
 type Tab = EnquiryKind | ProjectTab;
 
 const ENQUIRY_TABS: { key: EnquiryKind; label: string; icon: IconName }[] = [
@@ -73,7 +75,6 @@ const ENQUIRY_TABS: { key: EnquiryKind; label: string; icon: IconName }[] = [
 const PROJECT_TABS: { key: ProjectTab; label: string; icon: IconName }[] = [
   { key: "ongoing", label: "Ongoing", icon: "clock" },
   { key: "completed", label: "Completed", icon: "check" },
-  { key: "cancelled", label: "Cancelled", icon: "close" },
 ];
 const ALL_TABS = [...ENQUIRY_TABS, ...PROJECT_TABS];
 
@@ -138,11 +139,10 @@ export default function ProfessionalDashboardScreen() {
 
   const [projects, setProjects] = useState<
     Record<ProjectTab, ProfessionalProjectRecord[]>
-  >({ ongoing: [], completed: [], cancelled: [] });
+  >({ ongoing: [], completed: [] });
   const [projectPages, setProjectPages] = useState<Record<ProjectTab, number>>({
     ongoing: 1,
     completed: 1,
-    cancelled: 1,
   });
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [loadingMoreProject, setLoadingMoreProject] = useState(false);
@@ -157,7 +157,7 @@ export default function ProfessionalDashboardScreen() {
   // forever.
   const [exhaustedProjectTabs, setExhaustedProjectTabs] = useState<
     Record<ProjectTab, boolean>
-  >({ ongoing: false, completed: false, cancelled: false });
+  >({ ongoing: false, completed: false });
   // Surfaced on the exact click that discovers a tab is exhausted (the
   // button then hides itself right after) — without this, that click just
   // silently does nothing, which reads as broken rather than "that's all".
@@ -197,13 +197,11 @@ export default function ProfessionalDashboardScreen() {
     setProjects({
       ongoing: groups.ongoing ?? [],
       completed: groups.completed ?? [],
-      cancelled: groups.cancelled ?? [],
     });
-    setProjectPages({ ongoing: 1, completed: 1, cancelled: 1 });
+    setProjectPages({ ongoing: 1, completed: 1 });
     setExhaustedProjectTabs({
       ongoing: false,
       completed: false,
-      cancelled: false,
     });
   };
 
@@ -714,7 +712,6 @@ export default function ProfessionalDashboardScreen() {
                     <ProDashboardAnalytics
                       ongoing={projects.ongoing.length}
                       completed={projects.completed.length}
-                      cancelled={projects.cancelled.length}
                       jobCount={enq.enquiryCounts.job}
                       directCount={enq.enquiryCounts.direct}
                       rating={Number(info?.rating ?? 0)}
@@ -723,7 +720,6 @@ export default function ProfessionalDashboardScreen() {
                       projects={[
                         ...projects.ongoing,
                         ...projects.completed,
-                        ...projects.cancelled,
                       ]}
                     />
                   </div>
