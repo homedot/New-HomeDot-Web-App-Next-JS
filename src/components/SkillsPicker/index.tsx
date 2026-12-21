@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { colors } from "@/constants/colors";
 import { fontSize, radius } from "@/utils/size";
 import Icon from "@/components/Icon";
-import SwitchProfessionalService, { type ProfessionalSkillRecord } from "@/services/SwitchProfessionalService";
+import SwitchProfessionalService, {
+  type ProfessionalSkillRecord,
+} from "@/services/SwitchProfessionalService";
 
 /** Search box + removable selected pills + suggestion pills, with a
  * debounced live search once both category and sub-category are known —
@@ -23,10 +25,13 @@ export default function SkillsPicker({
   onChange: (skills: ProfessionalSkillRecord[]) => void;
 }) {
   const [skillQuery, setSkillQuery] = useState("");
-  const [skillResults, setSkillResults] = useState<ProfessionalSkillRecord[]>([]);
-  const [skillSuggestions, setSkillSuggestions] = useState<ProfessionalSkillRecord[]>([]);
+  const [skillResults, setSkillResults] = useState<ProfessionalSkillRecord[]>(
+    [],
+  );
+  const [skillSuggestions, setSkillSuggestions] = useState<
+    ProfessionalSkillRecord[]
+  >([]);
   const [searchingSkills, setSearchingSkills] = useState(false);
-
   useEffect(() => {
     // The picker's own search/results are scoped to a single category+sub-
     // category pairing — when the caller changes that pairing (e.g. a new
@@ -39,8 +44,12 @@ export default function SkillsPicker({
       setSkillSuggestions([]);
       return;
     }
-    SwitchProfessionalService.getSkillSuggestions(categoryId, subCategoryId).then((res) => {
-      if (res.success && res.data?.status) setSkillSuggestions(res.data.data.slice(0, 10));
+    SwitchProfessionalService.getSkillSuggestions(
+      categoryId,
+      subCategoryId,
+    ).then((res) => {
+      if (res.success && res.data?.status)
+        setSkillSuggestions(res.data.data.slice(0, 10));
     });
   }, [categoryId, subCategoryId]);
 
@@ -49,11 +58,16 @@ export default function SkillsPicker({
     if (!categoryId || !subCategoryId || !skillQuery.trim()) return;
     const id = setTimeout(() => {
       setSearchingSkills(true);
-      SwitchProfessionalService.searchSkills(categoryId, subCategoryId, skillQuery.trim()).then((res) => {
+      SwitchProfessionalService.searchSkills(
+        categoryId,
+        subCategoryId,
+        skillQuery.trim(),
+      ).then((res) => {
         setSearchingSkills(false);
         if (res.success && res.data?.status) setSkillResults(res.data.data);
       });
     }, 400);
+
     return () => clearTimeout(id);
   }, [skillQuery, categoryId, subCategoryId]);
 
@@ -69,14 +83,23 @@ export default function SkillsPicker({
   const availableSkills = skillQuery.trim() ? skillResults : skillSuggestions;
 
   if (!skillsEnabled) {
-    return <p style={{ fontSize: fontSize.xs, color: colors.muted, margin: 0 }}>Choose a category and sub category first.</p>;
+    return (
+      <p style={{ fontSize: fontSize.xs, color: colors.muted, margin: 0 }}>
+        Choose a category and sub category first.
+      </p>
+    );
   }
 
   return (
     <>
       <div style={{ ...inputWrap, marginBottom: 10 }}>
         <Icon name="search" size={15} color={colors.muted} />
-        <input value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="Search skills…" style={fieldInputStyle} />
+        <input
+          value={skillQuery}
+          onChange={(e) => setSkillQuery(e.target.value)}
+          placeholder="Search skills…"
+          style={fieldInputStyle}
+        />
         {skillQuery && (
           <button
             type="button"
@@ -89,7 +112,14 @@ export default function SkillsPicker({
         )}
       </div>
       {selected.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 10,
+          }}
+        >
           {selected.map((s) => (
             <button
               key={s.levelThreeId}
@@ -113,9 +143,15 @@ export default function SkillsPicker({
         </div>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {searchingSkills && <span style={{ fontSize: fontSize.xs, color: colors.muted }}>Searching…</span>}
+        {searchingSkills && (
+          <span style={{ fontSize: fontSize.xs, color: colors.muted }}>
+            Searching…
+          </span>
+        )}
         {availableSkills
-          .filter((s) => !selected.some((sel) => sel.levelThreeId === s.levelThreeId))
+          .filter(
+            (s) => !selected.some((sel) => sel.levelThreeId === s.levelThreeId),
+          )
           .map((s) => (
             <button
               key={s.levelThreeId}

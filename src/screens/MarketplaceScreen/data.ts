@@ -11,6 +11,8 @@ export type MarketplaceProperty = Property & {
   gallery: string[];
   desc: string;
   propertySlug?: string;
+  // Exact pin; absent on list records and listings without a usable one.
+  coords?: { lat: number; lng: number } | null;
   carpetArea?: number;
   noOfFloors?: number;
   roadWidth?: number;

@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import Reveal from "@/components/Reveal";
 import { DEFAULT_MAP_CENTER } from "@/constants/MapConstants";
 import { loadGoogleMapsScript } from "@/utils/loadGoogleMapsScript";
+import { getDirectionsUrl, getPropertyCoords } from "@/utils/propertyLocation";
 import { parseAddressComponents } from "@/components/LocationMapPicker";
 import MarketplaceScreenService, {
   parseAmenities,
@@ -232,11 +233,11 @@ export default function MyPropertyDetail({
   // lat/lng, so the real map can be built directly without a geocode round
   // trip. Falls back to the decorative pin panel if coordinates are absent
   // or the Maps script/key isn't available.
+  const coords = detail ? getPropertyCoords(detail) : null;
   useEffect(() => {
-    if (!detail || detail.latitude == null || detail.longitude == null)
-      return;
+    if (!coords || mode !== "view") return;
     let cancelled = false;
-    const center = { lat: detail.latitude, lng: detail.longitude };
+    const center = coords;
     loadGoogleMapsScript()
       .then((google) => {
         if (cancelled || !mapDivRef.current) return;
@@ -256,11 +257,11 @@ export default function MyPropertyDetail({
     return () => {
       cancelled = true;
     };
-    // Deliberately keyed on coordinates alone — re-running this whenever
-    // `detail` changes (e.g. after an unrelated price edit) would tear down
-    // and rebuild the map for no visible change.
+    // Keyed on the coordinate values, not `detail`, so unrelated changes
+    // don't rebuild the map. `mode` is needed because the edit form unmounts
+    // the map's div, so returning to the view needs a new map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail?.latitude, detail?.longitude]);
+  }, [coords?.lat, coords?.lng, mode]);
 
   if (pendingApproval) {
     return (
@@ -469,12 +470,10 @@ export default function MyPropertyDetail({
       detail.listedBy.charAt(0).toUpperCase() + detail.listedBy.slice(1),
     ]);
 
-  const directionsUrl =
-    detail.latitude != null && detail.longitude != null
-      ? `https://www.google.com/maps/dir/?api=1&destination=${detail.latitude},${detail.longitude}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          `${detail.propertySubLocation || detail.propertyLocation}, ${detail.propertyCity}`,
-        )}`;
+  const directionsUrl = getDirectionsUrl(
+    coords,
+    `${detail.propertySubLocation || detail.propertyLocation}, ${detail.propertyCity}`,
+  );
 
   function handleMobileGalleryScroll(e: React.UIEvent<HTMLDivElement>) {
     const el = e.currentTarget;
@@ -492,8 +491,8 @@ export default function MyPropertyDetail({
       price: String(detail.price ?? ""),
       location: {
         address: detail.propertySubLocation || detail.propertyLocation || "",
-        lat: detail.latitude ?? DEFAULT_MAP_CENTER.lat,
-        lng: detail.longitude ?? DEFAULT_MAP_CENTER.lng,
+        lat: coords?.lat ?? DEFAULT_MAP_CENTER.lat,
+        lng: coords?.lng ?? DEFAULT_MAP_CENTER.lng,
       },
       city: detail.propertyCity ?? "",
       // The detail endpoint doesn't echo `property_state` back (not modeled
@@ -558,10 +557,9 @@ export default function MyPropertyDetail({
     // The detail endpoint doesn't return `property_state`, so the form
     // above seeds it blank — geocode the listing's own address to fill it
     // in automatically instead of making the owner look it up by hand.
-    // Geocoding by address (not detail.latitude/longitude) deliberately —
-    // those two are documented as unconfirmed on a live response and empty
-    // here in practice, whereas propertyLocation/propertyCity/propertyCountry
-    // are non-optional on PropertyDetailRecord and always present. Guarded
+    // Geocoding by address (not coordinates) deliberately — some listings
+    // have no usable pin, whereas propertyLocation/propertyCity/
+    // propertyCountry are always present. Guarded
     // on the field still being blank when the geocode resolves, so it never
     // clobbers something the owner already typed in the meantime.
     const address = [
@@ -637,8 +635,10 @@ export default function MyPropertyDetail({
         detail.propertySubLocation ?? payload.property_sub_location;
       payload.google_address_string =
         detail.propertyLocation ?? payload.google_address_string;
-      if (detail.latitude != null) payload.latitude = detail.latitude;
-      if (detail.longitude != null) payload.longitude = detail.longitude;
+      if (coords) {
+        payload.latitude = coords.lat;
+        payload.longitude = coords.lng;
+      }
     }
 
     setSubmitting(true);

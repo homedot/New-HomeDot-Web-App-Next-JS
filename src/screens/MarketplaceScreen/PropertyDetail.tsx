@@ -5,6 +5,7 @@ import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow } from "@/utils/size";
 import { DEFAULT_MAP_CENTER } from "@/constants/MapConstants";
 import { loadGoogleMapsScript } from "@/utils/loadGoogleMapsScript";
+import { getDirectionsUrl } from "@/utils/propertyLocation";
 import Icon, { type IconName } from "@/components/Icon";
 import Button from "@/components/Button";
 import PropertyCard from "@/components/PropertyCard";
@@ -262,11 +263,11 @@ export default function PropertyDetail({
     return () => window.removeEventListener("keydown", onKey);
   }, [lightbox, prop.gallery.length]);
 
-  // Property records only carry a free-text address, not lat/lng, so the
-  // real Google Map is built by geocoding that address client-side and
-  // dropping a marker — same Maps JS API + key already used by
-  // LocationMapPicker in the property-add flow. Falls back to the
-  // decorative panel (mapReady stays false) if the script or geocode fails.
+  // Pins the property's saved coordinates. Without any (list records, or
+  // listings with no usable pin) the address is geocoded instead. Falls back
+  // to the decorative panel (mapReady stays false) if the script fails.
+  const pinLat = prop.coords?.lat;
+  const pinLng = prop.coords?.lng;
   useEffect(() => {
     let cancelled = false;
     const address = `${prop.location}, ${prop.city}`;
@@ -274,25 +275,27 @@ export default function PropertyDetail({
     loadGoogleMapsScript()
       .then((google) => {
         if (cancelled || !mapDivRef.current) return;
-        const geocoder = new google.maps.Geocoder();
-        geocoder.geocode({ address }, (results, status) => {
+        const showMap = (pin: { lat: number; lng: number } | null) => {
           if (cancelled || !mapDivRef.current) return;
-          const resolved =
-            status === "OK" && results?.[0]
-              ? results[0].geometry.location
-              : null;
-          const center = resolved
-            ? { lat: resolved.lat(), lng: resolved.lng() }
-            : DEFAULT_MAP_CENTER;
+          const center = pin ?? DEFAULT_MAP_CENTER;
           const map = new google.maps.Map(mapDivRef.current, {
             center,
-            zoom: resolved ? 15 : 11,
+            zoom: pin ? 15 : 11,
             disableDefaultUI: true,
             zoomControl: true,
             gestureHandling: "cooperative",
           });
           new google.maps.Marker({ position: center, map });
           setMapReady(true);
+        };
+        if (pinLat != null && pinLng != null) {
+          showMap({ lat: pinLat, lng: pinLng });
+          return;
+        }
+        new google.maps.Geocoder().geocode({ address }, (results, status) => {
+          const loc =
+            status === "OK" ? results?.[0]?.geometry.location : undefined;
+          showMap(loc ? { lat: loc.lat(), lng: loc.lng() } : null);
         });
       })
       .catch(() => {
@@ -302,7 +305,7 @@ export default function PropertyDetail({
     return () => {
       cancelled = true;
     };
-  }, [prop.id, prop.location, prop.city]);
+  }, [prop.id, prop.location, prop.city, pinLat, pinLng]);
 
   function scrollToSection(key: keyof typeof sectionRefs) {
     sectionRefs[key].current?.scrollIntoView({
@@ -462,8 +465,16 @@ export default function PropertyDetail({
       prop.listedBy.charAt(0).toUpperCase() + prop.listedBy.slice(1),
     ]);
 
-  const mapQuery = encodeURIComponent(`${prop.location}, ${prop.city}`);
-
+  const directionsUrl = getDirectionsUrl(
+    prop.coords,
+    `${prop.location}, ${prop.city}`,
+  );
+  console.log(
+    "directionsUrl",
+    AMENITY_ICON,
+    AMENITY_KEYWORD_ICON,
+    directionsUrl,
+  );
   return (
     <section
       style={{ padding: `${spacing.xl}px ${spacing.xl}px ${spacing.huge}px` }}
@@ -1411,7 +1422,7 @@ export default function PropertyDetail({
                     </>
                   )}
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}
+                    href={directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{

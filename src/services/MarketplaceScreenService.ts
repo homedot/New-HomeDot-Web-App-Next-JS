@@ -1,3 +1,4 @@
+import { getPropertyCoords } from "@/utils/propertyLocation";
 import ApiService, { type ApiResponse } from "./ApiService";
 import { API_ENDPOINTS } from "@/constants/ApiConstants";
 import { getAuthToken } from "@/utils/authStorage";
@@ -113,13 +114,10 @@ export interface PropertyDetailRecord {
   status: string;
   featured?: boolean;
   propertyTypeDetails?: PropertyTypeDetailRecord[];
-  // Not confirmed against a live response (homedot-mobile-app's own detail
-  // screen never reads these back out), but the create/update payload always
-  // requires them, so the record almost certainly carries them too — used to
-  // prefill the edit form's map pin without forcing the owner to re-pick
-  // their location just to change the price.
-  latitude?: number;
-  longitude?: number;
+  // The property's pin, as [lng, lat]. Sent as latitude/longitude on
+  // create/update but only ever returned in this shape. Read it through
+  // getPropertyCoords.
+  propertyLocationKey?: { type?: string; coordinates?: (number | string)[] };
 }
 
 export interface PropertyDetailEntry {
@@ -530,6 +528,7 @@ export function toMarketplacePropertyDetail(
     img: gallery[0],
     gallery,
     desc: record.description?.trim() || "",
+    coords: getPropertyCoords(record),
     amenities: parseAmenities(record.amenities),
     carpetArea: record.carpetArea,
     noOfFloors: record.noOfFloors,

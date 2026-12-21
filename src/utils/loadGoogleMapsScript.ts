@@ -20,6 +20,14 @@ export interface GoogleMapsGeocodeResult {
   geometry: { location: { lat: () => number; lng: () => number } };
 }
 
+export interface GoogleMapsPlaceResult {
+  name?: string;
+  types?: string[];
+  formatted_address?: string;
+  address_components?: GoogleMapsAddressComponent[];
+  geometry?: { location: { lat: () => number; lng: () => number } };
+}
+
 export interface GoogleMapsPlacePrediction {
   place_id: string;
   description: string;
@@ -47,11 +55,7 @@ export interface GoogleMapsNamespace {
         opts?: Record<string, unknown>,
       ) => {
         addListener: (event: string, handler: () => void) => void;
-        getPlace: () => {
-          formatted_address?: string;
-          address_components?: GoogleMapsAddressComponent[];
-          geometry?: { location: { lat: () => number; lng: () => number } };
-        };
+        getPlace: () => GoogleMapsPlaceResult;
         setBounds: (bounds: unknown) => void;
       };
       // Data-only — no UI, unlike Autocomplete above. Lets callers render

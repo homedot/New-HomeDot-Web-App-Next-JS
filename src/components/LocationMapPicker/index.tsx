@@ -9,6 +9,7 @@ import {
   loadGoogleMapsScript,
   type GoogleMapsNamespace,
   type GoogleMapsAddressComponent,
+  type GoogleMapsPlaceResult,
 } from "@/utils/loadGoogleMapsScript";
 
 export interface LocationValue {
@@ -40,6 +41,27 @@ export function parseAddressComponents(
     state: find("administrative_area_level_1"),
     country: find("country"),
   };
+}
+
+// Google's formatted_address is only the postal address, so a building or
+// business loses its name ("Abad Inspirations" → "Stadium Link Rd, ...").
+// Limited to named places: a road's or city's name is already part of its
+// address, sometimes abbreviated ("Road" → "Rd"), and would show up twice.
+const NAMED_PLACE_TYPES = [
+  "establishment",
+  "point_of_interest",
+  "premise",
+  "subpremise",
+];
+
+function getPlaceAddress(place: GoogleMapsPlaceResult) {
+  const { name, formatted_address: formatted, types } = place;
+  if (!name || !formatted) return formatted;
+  if (!types?.some((t) => NAMED_PLACE_TYPES.includes(t))) return formatted;
+  const alreadyIncluded = `, ${formatted},`
+    .toLowerCase()
+    .includes(`, ${name.toLowerCase()},`);
+  return alreadyIncluded ? formatted : `${name}, ${formatted}`;
 }
 
 /** Search box + draggable-marker map for picking a location. Selecting a
@@ -198,7 +220,13 @@ export default function LocationMapPicker({
         inputRef.current,
         {
           componentRestrictions: { country: "in" },
-          fields: ["formatted_address", "geometry", "address_components"],
+          fields: [
+            "name",
+            "types",
+            "formatted_address",
+            "geometry",
+            "address_components",
+          ],
         },
       );
       autocomplete.setBounds(bounds);
@@ -217,7 +245,7 @@ export default function LocationMapPicker({
             panTo: (pos: { lat: number; lng: number }) => void;
           }
         ).panTo({ lat, lng });
-        applyLocation(lat, lng, place.formatted_address, place.address_components);
+        applyLocation(lat, lng, getPlaceAddress(place), place.address_components);
       });
     }
   }, [loaded, value, onChange]);
