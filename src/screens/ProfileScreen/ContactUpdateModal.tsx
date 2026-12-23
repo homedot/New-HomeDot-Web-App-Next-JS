@@ -71,6 +71,10 @@ export default function ContactUpdateModal({
       : /\S+@\S+\.\S+/.test(value);
   const otpFull = otp.every((d) => d !== "");
 
+  // A code typed for an earlier send must never carry over: cleared on every
+  // send/resend and when going back to change the email or number.
+  const clearOtp = () => setOtp(["", "", "", "", "", ""]);
+
   const doShake = () => {
     setShake(true);
     setTimeout(() => setShake(false), 500);
@@ -108,6 +112,7 @@ export default function ContactUpdateModal({
       );
       return doShake();
     }
+    clearOtp();
     setSecs(120);
     setStep("otp");
     setTimeout(() => otpRefs.current[0]?.focus(), 300);
@@ -124,11 +129,48 @@ export default function ContactUpdateModal({
       );
       return;
     }
+    clearOtp();
     setSecs(120);
+    otpRefs.current[0]?.focus();
+  };
+
+  // Spreads a whole code across the boxes from box `start` on, then focuses
+  // the box after the last digit (or the last box once all six are filled).
+  const fillOtpFrom = (start: number, digitsIn: string) => {
+    const d = digitsIn.slice(0, 6 - start).split("");
+    setOtp((o) => {
+      const next = [...o];
+      d.forEach((x, k) => (next[start + k] = x));
+      return next;
+    });
+    otpRefs.current[Math.min(start + d.length, 5)]?.focus();
+  };
+
+  // Pasting the code (or a whole message containing it) fills every box —
+  // each input is maxLength 1, so the browser alone kept a single digit.
+  // A full 6-digit code always starts at the first box.
+  const onOtpPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const d = (e.clipboardData.getData("text") || "").replace(/\D/g, "");
+    if (!d) return;
+    e.preventDefault();
+    if (d.length >= 6) {
+      setOtp(["", "", "", "", "", ""]);
+      fillOtpFrom(0, d);
+      return;
+    }
+    const at = otpRefs.current.findIndex((el) => el === e.target);
+    fillOtpFrom(at < 0 ? 0 : at, d);
   };
 
   const setDigit = (i: number, raw: string) => {
-    const v = raw.replace(/\D/g, "").slice(-1);
+    const all = raw.replace(/\D/g, "");
+    // Several digits at once without a paste event: SMS one-time-code
+    // autofill or a mobile keyboard's suggestion. Spread them like a paste.
+    if (all.length > 1 && raw.length > 2) {
+      fillOtpFrom(all.length >= 6 ? 0 : i, all);
+      return;
+    }
+    const v = all.slice(-1);
     setOtp((o) => {
       const next = [...o];
       next[i] = v;
@@ -354,7 +396,11 @@ export default function ContactUpdateModal({
         ) : (
           <div className="login-step">
             <button
-              onClick={() => setStep("enter")}
+              onClick={() => {
+                clearOtp();
+                setError(null);
+                setStep("enter");
+              }}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -391,6 +437,7 @@ export default function ContactUpdateModal({
               </b>
             </p>
             <div
+              onPaste={onOtpPaste}
               className={shake ? "login-shake" : undefined}
               style={{ display: "flex", gap: 9, marginBottom: spacing.md }}
             >
@@ -402,7 +449,9 @@ export default function ContactUpdateModal({
                   }}
                   className="login-otp-box"
                   inputMode="numeric"
-                  maxLength={1}
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  aria-label={`OTP digit ${i + 1}`}
+                  maxLength={i === 0 ? 6 : 1}
                   value={d}
                   onChange={(e) => setDigit(i, e.target.value)}
                   onKeyDown={(e) => onOtpKey(i, e)}
@@ -469,7 +518,8 @@ export default function ContactUpdateModal({
                 <>
                   Resend code in{" "}
                   <b style={{ color: colors.ink }}>
-                    0:{String(secs).padStart(2, "0")}
+                    {Math.floor(secs / 60)}:
+                    {String(secs % 60).padStart(2, "0")}
                   </b>
                 </>
               ) : (

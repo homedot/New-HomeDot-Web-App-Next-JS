@@ -603,6 +603,21 @@ export default function ProfessionalsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiProfessionals, loading]);
 
+  // The open detail lives in local state, so it has to follow the URL: the
+  // header's "Professionals" link (or the browser's back button) lands on
+  // plain /professionals, which is the same route — Next.js keeps this screen
+  // mounted and `detail` would otherwise stay open. Once the
+  // "?professional=" param is gone, drop back to the list and discard any
+  // detail fetch still in flight.
+  const professionalParam = searchParams.get("professional");
+  useEffect(() => {
+    if (professionalParam) return;
+    detailRequestId.current++;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDetail(null);
+    setPendingSlug(null);
+  }, [professionalParam]);
+
   const setProfessionalQueryParam = (slug: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (slug) params.set("professional", slug);

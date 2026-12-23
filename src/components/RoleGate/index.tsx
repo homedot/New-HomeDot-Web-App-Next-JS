@@ -19,8 +19,9 @@ function isProfessionalRoute(pathname: string): boolean {
 // following the Settings/Support screens' Privacy Policy / Terms &
 // Conditions links shouldn't get bounced back to the dashboard before the
 // page ever renders, and there's no "Professional" variant of this content
-// to duplicate a route for (see PrivacyPolicyScreen/TermsScreen).
-const EXEMPT_ROUTES = ["/privacy", "/termsandconditions"];
+// to duplicate a route for (see PrivacyPolicyScreen/TermsScreen). The
+// Careers page is public in the same way: its footer link shows in both modes.
+const EXEMPT_ROUTES = ["/privacy", "/termsandconditions", "/careers"];
 function isExemptRoute(pathname: string): boolean {
   return EXEMPT_ROUTES.includes(pathname);
 }

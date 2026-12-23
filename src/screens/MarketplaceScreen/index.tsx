@@ -96,6 +96,21 @@ function nearbyLocationName(r: PropertyRecord): string {
   return part || r.propertyCity?.trim() || "";
 }
 
+// Key that treats common spellings of the same place as one
+// ("Trippunithura" / "Thrippunithura", "Kakkanad" / "Kakanad",
+// "Edappally" / "Edapally"): drops the h in th/dh/kh/bh/gh/ch... pairs,
+// merges oo→u, ee→i, w→v, and collapses doubled letters.
+function placeKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/([bcdgkpstj])h/g, "$1")
+    .replace(/oo/g, "u")
+    .replace(/ee/g, "i")
+    .replace(/w/g, "v")
+    .replace(/(.)\1+/g, "$1");
+}
+
 function groupNearbyLocations(
   records: PropertyRecord[],
   exclude: string,
@@ -104,8 +119,8 @@ function groupNearbyLocations(
   for (const r of records) {
     const name = nearbyLocationName(r);
     if (!name) continue;
-    const key = name.toLowerCase();
-    if (key === exclude.toLowerCase()) continue;
+    const key = placeKey(name);
+    if (!key || key === placeKey(exclude)) continue;
     const km = r.calcDistance != null ? r.calcDistance / 1000 : null;
     const existing = byName.get(key);
     if (existing) {
@@ -235,6 +250,10 @@ export default function MarketplaceScreen({
   );
   const [page, setPage] = useState(initialData.page);
   const [totalPages, setTotalPages] = useState(initialData.totalPages);
+  // Total matches for the current search across every page (the API's
+  // totalCount.total_rows), so the heading shows the full count straight
+  // away instead of only the 12-per-page results loaded so far.
+  const [totalCount, setTotalCount] = useState(initialData.totalCount);
   const [loading, setLoading] = useState(false);
   // The response's `nearby` list for the current location search (empty
   // when no location is applied).
@@ -675,6 +694,9 @@ export default function MarketplaceScreen({
         );
         setPage(result?.currentPage ?? 1);
         setTotalPages(result?.totalPages ?? 1);
+        setTotalCount(
+          result?.totalCount?.total_rows ?? result?.data.length ?? 0,
+        );
         setNearbyRecords(
           filterPayload.latitude != null ? (res.data.nearby ?? []) : [],
         );
@@ -752,6 +774,8 @@ export default function MarketplaceScreen({
       ]);
       setPage(result.currentPage);
       setTotalPages(result.totalPages);
+      if (result.totalCount?.total_rows != null)
+        setTotalCount(result.totalCount.total_rows);
     }
   };
 
@@ -881,6 +905,55 @@ export default function MarketplaceScreen({
     window.scrollTo(0, 0);
     router.back();
   };
+
+  // The open detail lives in local state, so it has to follow the URL: the
+  // header's "Realty" link (or the browser's back button) lands on plain
+  // /realty, which is the same route — Next.js keeps this screen mounted and
+  // `detail` would otherwise stay open. Once the "?property=" param is gone,
+  // drop back to the list and discard any detail fetch still in flight.
+  // The reverse also holds: browser back/forward onto a "?property=" URL
+  // with nothing open (or another property open) loads that property, trying
+  // the sale route first and then rent, like getInitialData does.
+  const propertyParam = searchParams.get("property");
+  const openSlug = detail?.propertySlug ?? null;
+  const openSlugRef = useRef(openSlug);
+  // Declared before the effect below so it's current when that one runs.
+  useEffect(() => {
+    openSlugRef.current = openSlug;
+  }, [openSlug]);
+  useEffect(() => {
+    if (!propertyParam) {
+      detailRequestId.current++;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDetail(null);
+      setDetailSimilar(null);
+      return;
+    }
+    if (openSlugRef.current === propertyParam) return;
+    const requestId = ++detailRequestId.current;
+    (async () => {
+      for (const purpose of ["Buy", "Rent"] as const) {
+        const res = await MarketplaceScreenService.getPropertyBySlug(
+          propertyParam,
+          purpose,
+        );
+        if (detailRequestId.current !== requestId) return;
+        const entry = res.data?.data?.[0];
+        const record = entry?.propertyDetails?.[0];
+        if (!record) continue;
+        setDetail(toMarketplacePropertyDetail(record, purpose));
+        setDetailSimilar(
+          entry?.similarProperties?.length
+            ? entry.similarProperties.map((r) =>
+                toMarketplaceProperty(r, purpose),
+              )
+            : null,
+        );
+        window.scrollTo(0, 0);
+        return;
+      }
+    })();
+  }, [propertyParam]);
 
   // A shared "?property=<slug>" link is resolved server-side now (see
   // getInitialData.ts), which already seeds `detail`/`detailSimilar` above —
@@ -1509,7 +1582,12 @@ export default function MarketplaceScreen({
                       marginTop: 5,
                     }}
                   >
-                    {`${list.length} ${list.length === 1 ? "property" : "properties"} found `}
+                    {/* The server's total, not `list.length` (only the pages
+                        loaded so far). Never below what's on screen. */}
+                    {(() => {
+                      const count = Math.max(totalCount, list.length);
+                      return `${count} ${count === 1 ? "property" : "properties"} found `;
+                    })()}
                   </p>
                 </div>
 
@@ -1847,27 +1925,28 @@ export default function MarketplaceScreen({
 
                 {nearbyProperties.length > 0 && (
                   <div style={{ marginTop: spacing.xxl + 6 }}>
+                    {/* "Showing N Similar Properties Nearby <place>": the
+                        whole `nearby` list arrives in one response (no
+                        paging), so its length is the full count. */}
                     <h3
                       style={{
                         fontFamily: "var(--font-display)",
-                        fontSize: "clamp(18px, 2vw, 22px)",
+                        fontSize: "clamp(20px, 2.4vw, 28px)",
                         fontWeight: 600,
-                      }}
-                    >
-                      Nearby properties
-                    </h3>
-                    <p
-                      style={{
-                        color: colors.muted,
-                        fontSize: fontSize.base,
-                        marginTop: 5,
+                        textAlign: "left",
                         marginBottom: spacing.lg,
+                        overflowWrap: "anywhere",
                       }}
                     >
-                      {headingLocation
-                        ? `Close to ${headingLocation}`
-                        : "Close to your search"}
-                    </p>
+                      Showing{" "}
+                      <span style={{ color: colors.accent }}>
+                        {nearbyProperties.length} Similar{" "}
+                        {nearbyProperties.length === 1
+                          ? "Property"
+                          : "Properties"}
+                      </span>{" "}
+                      Nearby {headingLocation || "your search"}
+                    </h3>
                     <div
                       className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
                       style={{ gap: spacing.xl }}

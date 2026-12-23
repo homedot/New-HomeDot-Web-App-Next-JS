@@ -98,6 +98,7 @@ const COLS: {
     icon: "shield",
     links: [
       { label: "Contact us", href: `mailto:${SUPPORT_EMAIL}` },
+      { label: "Careers", href: "/careers" },
       // { label: "Professional support", href: "/professional/support" },
       { label: "Terms & conditions", href: "/termsandconditions" },
       { label: "Privacy policy", href: "/privacy" },
@@ -279,6 +280,9 @@ export default function SiteFooter({
           </Link>
           <Link href="/privacy" style={{ color: "inherit" }}>
             Privacy
+          </Link>
+          <Link href="/careers" style={{ color: "inherit" }}>
+            Careers
           </Link>
           <span
             style={{

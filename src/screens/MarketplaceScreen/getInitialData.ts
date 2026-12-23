@@ -12,6 +12,8 @@ export interface MarketplaceInitialData {
   apiProperties: MarketplaceProperty[];
   page: number;
   totalPages: number;
+  // Full match count for the listing (all pages), from totalCount.total_rows.
+  totalCount: number;
   detail: MarketplaceProperty | null;
   detailSimilar: MarketplaceProperty[] | null;
 }
@@ -88,6 +90,7 @@ export async function getMarketplaceInitialData(
       : [];
   const page = listingResult?.currentPage ?? 1;
   const totalPages = listingResult?.totalPages ?? 1;
+  const totalCount = listingResult?.totalCount?.total_rows ?? apiProperties.length;
 
   let detail: MarketplaceProperty | null = null;
   let detailSimilar: MarketplaceProperty[] | null = null;
@@ -122,6 +125,7 @@ export async function getMarketplaceInitialData(
     apiProperties,
     page,
     totalPages,
+    totalCount,
     detail,
     detailSimilar,
   };

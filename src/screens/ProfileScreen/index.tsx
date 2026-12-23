@@ -349,6 +349,15 @@ export default function ProfileScreen() {
                 );
             }
             setContactModal(null);
+            // Confirm the change — the modal just closing gave no sign the
+            // update went through.
+            setToast({
+              text:
+                contactModal === "phone"
+                  ? "Mobile number updated successfully."
+                  : "Email ID updated successfully.",
+              tone: "success",
+            });
             // Mirror mobile: re-pull profile-data after a successful verify
             // so the server's canonical mobile/email/countryCode wins.
             ProfileService.getProfileDetails().then((r) => {
@@ -1191,6 +1200,10 @@ export default function ProfileScreen() {
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 1100,
+            // left: 50% alone caps the width at half the screen, which wrapped
+            // short messages onto two lines on phones.
+            width: "max-content",
+            maxWidth: "calc(100vw - 32px)",
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
