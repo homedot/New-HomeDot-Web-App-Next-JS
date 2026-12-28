@@ -87,13 +87,42 @@ interface NearbyLocation {
   count: number;
 }
 
-function nearbyLocationName(r: PropertyRecord): string {
+// A picked address can start with the building or project name
+// ("Abad Inspirations, Stadium Link Rd, Kaloor, ..."), see LocationMapPicker.
+// That is not a place to search, so it is skipped when it is followed by a
+// road or reads like a project name.
+const ROAD_RE =
+  /\b(rd|road|st|street|ln|lane|ave|avenue|hwy|highway|bypass|nh\s*\d*|marg|salai|path|junction|jn)\.?$/i;
+const BUILDING_RE =
+  /\b(apartments?|flats?|villas?|residency|residences?|heights|towers?|enclave|homes?|gardens?|court|plaza|complex|mall|arcade|inspirations?|meadows|greens|crest|nest|palace|mansion|block|wing|phase|building|bldg|chambers)\b/i;
+
+function nearbyLocationParts(r: PropertyRecord): string[] {
   const source = (r.propertySubLocation || r.propertyLocation || "").trim();
-  const part = source
+  const parts = source
     .split(",")
     .map((x) => x.trim())
-    .find((x) => x && !/\d/.test(x));
+    .filter(Boolean);
+  const first = parts.findIndex((x) => !/\d/.test(x));
+  if (first < 0) return [];
+  const next = parts[first + 1];
+  const isBuilding =
+    !!next &&
+    !ROAD_RE.test(parts[first]) &&
+    (ROAD_RE.test(next) || BUILDING_RE.test(parts[first]));
+  return parts.slice(isBuilding ? first + 1 : first);
+}
+
+function nearbyLocationName(r: PropertyRecord): string {
+  const part = nearbyLocationParts(r).find((x) => !/\d/.test(x));
   return part || r.propertyCity?.trim() || "";
+}
+
+// Address the chip searches: the same address without the building name, so
+// the search lands on the area rather than one building.
+function nearbyLocationQuery(r: PropertyRecord, name: string): string {
+  const parts = nearbyLocationParts(r);
+  const start = parts.indexOf(name);
+  return start >= 0 ? parts.slice(start).join(", ") : name;
 }
 
 // Key that treats common spellings of the same place as one
@@ -130,7 +159,7 @@ function groupNearbyLocations(
     } else {
       byName.set(key, {
         name,
-        query: (r.propertySubLocation || r.propertyLocation || name).trim(),
+        query: nearbyLocationQuery(r, name),
         distanceKm: km,
         count: 1,
       });
