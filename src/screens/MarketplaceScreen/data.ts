@@ -314,8 +314,8 @@ export type PropertyConsultant = {
 };
 
 // Keyed by the free-text `propertyConsultant` name the API echoes back
-// (set by internal HomeDot staff at listing creation — see
-// canSetPropertyConsultant in PropertyAddScreen/shared.tsx). Lowercased so
+// (entered in the "Property consultant" field when a listing is created —
+// see PropertyAddScreen/DetailsStep.tsx). Lowercased so
 // lookups can match case-insensitively.
 const PROPERTY_CONSULTANTS: Record<string, PropertyConsultant> = {
   mahesh: {

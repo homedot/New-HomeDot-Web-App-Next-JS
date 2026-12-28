@@ -107,6 +107,9 @@ export interface PropertyDetailRecord {
   length?: number;
   breadth?: number;
   bathrooms?: number;
+  // Free-text name sent on create; PropertyDetail looks it up via
+  // getPropertyConsultant (falls back to Mahesh when missing).
+  propertyConsultant?: string;
   // Inconsistent across records — sometimes a double-JSON-encoded string
   // (with or without a `checked` flag), sometimes a plain array of
   // { amenityId, title, _id } objects, sometimes just []. See parseAmenities.
@@ -188,8 +191,7 @@ export interface CreatePropertyPayload {
   amenities?: CreatePropertyAmenity[];
   length?: number;
   breadth?: number;
-  // Internal, optional — gated to specific HomeDot accounts by
-  // canSetPropertyConsultant in PropertyAddScreen/shared.tsx. The API echoes
+  // Optional — the "Property consultant" field on the add form. The API echoes
   // this back as the free-text name PropertyDetail.tsx's getPropertyConsultant
   // matches against PROPERTY_CONSULTANTS.
   propertyConsultant?: string;
@@ -541,6 +543,7 @@ export function toMarketplacePropertyDetail(
     plotArea: record.plotArea,
     length: record.length,
     breadth: record.breadth,
+    propertyConsultant: record.propertyConsultant,
   };
 }
 

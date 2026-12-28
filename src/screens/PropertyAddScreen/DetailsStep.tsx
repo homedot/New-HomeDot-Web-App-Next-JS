@@ -4,7 +4,6 @@ import { useState } from "react";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize } from "@/utils/size";
 import Icon from "@/components/Icon";
-import { useProfileStore } from "@/store/useProfileStore";
 import LocationMapPicker from "@/components/LocationMapPicker";
 import {
   AMENITY_CATALOG,
@@ -12,7 +11,6 @@ import {
   FURNISHING_OPTIONS,
   Field,
   KIND_FIELDS,
-  canSetPropertyConsultant,
   SelectField,
   TITLE_PLACEHOLDER,
   fieldInputStyle,
@@ -103,8 +101,7 @@ export default function DetailsStep({
   // optional — getMissingFields still only requires the kind's own fields).
   extraFields?: FieldKey[];
 }) {
-  const canSeeConsultant = useProfileStore((s) => canSetPropertyConsultant(s.profile));
-  const showConsultant = canSeeConsultant && !hideConsultant;
+  const showConsultant = !hideConsultant;
   const fields: FieldKey[] = [...KIND_FIELDS[kind], ...extraFields];
   const has = (key: FieldKey) => fields.includes(key);
   const set = <K extends keyof PropertyFormState>(key: K, value: PropertyFormState[K]) =>
@@ -240,7 +237,7 @@ export default function DetailsStep({
         </Field>
 
         {showConsultant && (
-          <Field label="Property consultant" hint="Optional, internal">
+          <Field label="Property consultant" hint="Optional">
             <div style={inputWrap}>
               <input
                 type="text"

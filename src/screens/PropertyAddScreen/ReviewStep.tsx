@@ -170,6 +170,7 @@ export default function ReviewStep({
 
         <div style={{ padding: "6px 20px 18px" }}>
           <Row label="Title" value={form.title} />
+          <Row label="Property consultant" value={form.propertyConsultant.trim() || undefined} />
           <Row
             label={priceLabel}
             value={form.price ? `₹${Number(form.price).toLocaleString("en-IN")}${purpose === "Rent" ? " / month" : ""}` : undefined}
