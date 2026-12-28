@@ -3,7 +3,12 @@
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize } from "@/utils/size";
 import Icon from "@/components/Icon";
-import type { ListingPurpose, PropertyFormState, UploadedImage } from "./shared";
+import {
+  useCanSetPropertyConsultant,
+  type ListingPurpose,
+  type PropertyFormState,
+  type UploadedImage,
+} from "./shared";
 
 function Row({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
@@ -37,6 +42,7 @@ export default function ReviewStep({
   onBack: () => void;
   onSubmit: () => void;
 }) {
+  const canSeeConsultant = useCanSetPropertyConsultant();
   const priceLabel = purpose === "Rent" ? "Rental price" : "Selling price";
 
   return (
@@ -170,7 +176,9 @@ export default function ReviewStep({
 
         <div style={{ padding: "6px 20px 18px" }}>
           <Row label="Title" value={form.title} />
-          <Row label="Property consultant" value={form.propertyConsultant.trim() || undefined} />
+          {canSeeConsultant && (
+            <Row label="Property consultant" value={form.propertyConsultant.trim() || undefined} />
+          )}
           <Row
             label={priceLabel}
             value={form.price ? `₹${Number(form.price).toLocaleString("en-IN")}${purpose === "Rent" ? " / month" : ""}` : undefined}

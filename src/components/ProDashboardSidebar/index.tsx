@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow } from "@/utils/size";
@@ -8,6 +9,7 @@ import Icon, { type IconName } from "@/components/Icon";
 import Brand from "@/components/Brand";
 import Reveal from "@/components/Reveal";
 import NotificationBell from "@/components/NotificationBell";
+import LogoutConfirmModal from "@/components/LogoutConfirmModal";
 import { useNotificationsFeed } from "@/hooks/useNotificationsFeed";
 import { useProfessionalHomeStore } from "@/store/useProfessionalHomeStore";
 
@@ -34,6 +36,9 @@ type SidebarNavEntry = { icon: IconName; label: string; href?: string; onClick?:
 export default function ProDashboardSidebar({ onLogout, loggingOut, bare = false }: { onLogout: () => void; loggingOut: boolean; bare?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Log out asks first — every /professional/* screen reaches logout
+  // through this one button, so the confirmation lives here.
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // Mounted on every /professional/* screen (this sidebar is shared across
   // all of them, bare or not), so this is the one place the professional's
@@ -127,8 +132,21 @@ export default function ProDashboardSidebar({ onLogout, loggingOut, bare = false
       </div>
 
       <div style={{ borderTop: `1px solid ${colors.line}`, paddingTop: spacing.md }}>
-        <SidebarNavItem icon="logout" label={loggingOut ? "Logging out…" : "Log out"} onClick={onLogout} danger chipSurface={chipSurface} />
+        <SidebarNavItem
+          icon="logout"
+          label={loggingOut ? "Logging out…" : "Log out"}
+          onClick={loggingOut ? undefined : () => setConfirmLogout(true)}
+          danger
+          chipSurface={chipSurface}
+        />
       </div>
+      {confirmLogout && (
+        <LogoutConfirmModal
+          loading={loggingOut}
+          onClose={() => setConfirmLogout(false)}
+          onConfirm={onLogout}
+        />
+      )}
     </Reveal>
   );
 }

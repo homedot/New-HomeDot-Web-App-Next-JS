@@ -27,6 +27,7 @@ import {
   KIND_FIELDS,
   KIND_ICON,
   resolveKind,
+  useCanSetPropertyConsultant,
   type FieldKey,
   type PropertyFormState,
   type PropertyKind,
@@ -155,6 +156,9 @@ export default function MyPropertyDetail({
   const mapDivRef = useRef<HTMLDivElement>(null);
 
   const [editForm, setEditForm] = useState<PropertyFormState>(initialFormState);
+  // Only the HomeDot accounts in canSetPropertyConsultant see and can change
+  // the Property consultant field while editing.
+  const canSetConsultant = useCanSetPropertyConsultant();
   // Fields the listing has a saved value for but that `kind` doesn't list in
   // KIND_FIELDS — e.g. Road width / No. of floors on a listing whose type
   // resolved to a different kind (propertyTypeDetails can come back empty,
@@ -487,6 +491,9 @@ export default function MyPropertyDetail({
     const seeded: PropertyFormState = {
       ...initialFormState,
       title: detail.propertyAdTitle,
+      // Seeded from the saved listing so editing shows (and keeps) the
+      // current consultant instead of a blank field.
+      propertyConsultant: detail.propertyConsultant ?? "",
       description: detail.description ?? "",
       price: String(detail.price ?? ""),
       location: {
@@ -622,9 +629,9 @@ export default function MyPropertyDetail({
       editImages.map((i) => i.id),
       editExtraFields,
     );
-    // The edit form never loads the saved consultant, so don't overwrite it
-    // with the "" buildPropertyPayload defaults to.
-    delete payload.propertyConsultant;
+    // Only accounts allowed to see the field may change the consultant —
+    // for everyone else leave the saved value untouched on the server.
+    if (!canSetConsultant) delete payload.propertyConsultant;
     // The owner never touched the map — keep the property's existing
     // location/coordinates untouched rather than resend whatever default the
     // form was seeded with (avoids silently relocating the listing).
@@ -782,7 +789,6 @@ export default function MyPropertyDetail({
               <DetailsStep
                 kind={kind}
                 extraFields={editExtraFields}
-                hideConsultant
                 typeName={typeName}
                 purpose={purpose}
                 form={editForm}

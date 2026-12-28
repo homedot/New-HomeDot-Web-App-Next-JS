@@ -349,6 +349,116 @@ const PROPERTY_CONSULTANTS: Record<string, PropertyConsultant> = {
 
 const DEFAULT_CONSULTANT = PROPERTY_CONSULTANTS.mahesh;
 
+// DEV-ONLY test listing for checking the property consultant section with a
+// consultant other than the Mahesh fallback. MarketplaceScreen prepends it to
+// the Buy results only when NODE_ENV !== "production", so it never ships.
+// It has no `propertySlug`, so opening it shows this data as-is without a
+// detail API call. Not a real listing: favoriting it or sending an enquiry
+// from it will be rejected by the backend.
+export const DEV_TEST_CONSULTANT_PROPERTY: MarketplaceProperty = {
+  id: "dev-test-surabhi",
+  status: "For Sale",
+  purpose: "Buy",
+  category: "Villa",
+  title: "[TEST] 3 BHK Villa — Consultant Surabhi",
+  location: "Kakkanad",
+  city: "Kochi",
+  beds: 3,
+  baths: 3,
+  area: 1850,
+  price: "₹95 L",
+  featured: true,
+  img: unsplash("1600596542815-ffad4c1539a9", 1000),
+  gallery: [
+    unsplash("1600596542815-ffad4c1539a9", 1200),
+    unsplash("1600210492486-724fe5c67fb0", 1200),
+    unsplash("1556911220-bff31c812dba", 1200),
+    unsplash("1600566753086-00f18fb6b3ea", 1200),
+  ],
+  desc: "Test listing for the property consultant section. The consultant card on this property should show Surabhi (photo, name and phone) instead of the Mahesh fallback.",
+  amenities: ["Covered Parking", "24x7 Security", "Power Backup", "Garden"],
+  coords: { lat: 10.0159, lng: 76.3419 },
+  carpetArea: 1600,
+  furnished: "Semi Furnished",
+  listedBy: "Owner",
+  propertyConsultant: "Surabhi",
+};
+
+// DEV-ONLY test listing: a Flat & Apartment for sale (same rules as above).
+export const DEV_TEST_FLAT_PROPERTY: MarketplaceProperty = {
+  id: "dev-test-flat-sale",
+  status: "For Sale",
+  purpose: "Buy",
+  category: "Flat & Apartment",
+  title: "[TEST] 2 BHK Flat & Apartment for Sale — Consultant Surabhi",
+  location: "Edappally",
+  city: "Kochi",
+  beds: 2,
+  baths: 2,
+  area: 1120,
+  price: "₹62 L",
+  featured: false,
+  img: unsplash("1522708323590-d24dbb6b0267", 1000),
+  gallery: [
+    unsplash("1522708323590-d24dbb6b0267", 1200),
+    unsplash("1586023492125-27b2c045efd7", 1200),
+    unsplash("1556909114-f6e7ad7d3136", 1200),
+    unsplash("1560448204-e02f11c3d0e2", 1200),
+  ],
+  desc: "Test listing: a 2 BHK flat for sale, used to check the Flat & Apartment detail layout and the property consultant section (should show Surabhi).",
+  amenities: ["Lift", "Covered Parking", "24x7 Security", "Power Backup", "Gym"],
+  coords: { lat: 10.0261, lng: 76.3084 },
+  carpetArea: 980,
+  noOfFloors: 12,
+  balcony: 2,
+  garage: 1,
+  maintenanceCharge: 2500,
+  furnished: "Semi Furnished",
+  listedBy: "Owner",
+  propertyConsultant: "Surabhi",
+};
+
+// DEV-ONLY test listing with consultant "Shahana" (same rules as above).
+export const DEV_TEST_SHAHANA_PROPERTY: MarketplaceProperty = {
+  id: "dev-test-shahana",
+  status: "For Sale",
+  purpose: "Buy",
+  category: "Flat & Apartment",
+  title: "[TEST] 3 BHK Apartment for Sale — Consultant Shahana",
+  location: "Vyttila",
+  city: "Kochi",
+  beds: 3,
+  baths: 2,
+  area: 1480,
+  price: "₹84 L",
+  featured: true,
+  img: unsplash("1512917774080-9991f1c4c750", 1000),
+  gallery: [
+    unsplash("1512917774080-9991f1c4c750", 1200),
+    unsplash("1600210492486-724fe5c67fb0", 1200),
+    unsplash("1600566753086-00f18fb6b3ea", 1200),
+    unsplash("1556911220-bff31c812dba", 1200),
+  ],
+  desc: "Test listing: a 3 BHK apartment for sale, used to check the property consultant section with Shahana (photo, name and phone) instead of the Mahesh fallback.",
+  amenities: ["Lift", "Swimming Pool", "Covered Parking", "24x7 Security", "Clubhouse"],
+  coords: { lat: 9.9673, lng: 76.3209 },
+  carpetArea: 1300,
+  noOfFloors: 15,
+  balcony: 2,
+  garage: 1,
+  maintenanceCharge: 3200,
+  furnished: "Unfurnished",
+  listedBy: "Builder",
+  propertyConsultant: "Shahana",
+};
+
+// Prepended to the Buy results in dev builds only (see MarketplaceScreen).
+export const DEV_TEST_PROPERTIES: MarketplaceProperty[] = [
+  DEV_TEST_SHAHANA_PROPERTY,
+  DEV_TEST_FLAT_PROPERTY,
+  DEV_TEST_CONSULTANT_PROPERTY,
+];
+
 // Falls back to Mahesh when the property has no propertyConsultant, or the
 // name doesn't match a known consultant.
 export function getPropertyConsultant(

@@ -11,6 +11,7 @@ import {
   FURNISHING_OPTIONS,
   Field,
   KIND_FIELDS,
+  useCanSetPropertyConsultant,
   SelectField,
   TITLE_PLACEHOLDER,
   fieldInputStyle,
@@ -101,7 +102,8 @@ export default function DetailsStep({
   // optional — getMissingFields still only requires the kind's own fields).
   extraFields?: FieldKey[];
 }) {
-  const showConsultant = !hideConsultant;
+  const canSeeConsultant = useCanSetPropertyConsultant();
+  const showConsultant = canSeeConsultant && !hideConsultant;
   const fields: FieldKey[] = [...KIND_FIELDS[kind], ...extraFields];
   const has = (key: FieldKey) => fields.includes(key);
   const set = <K extends keyof PropertyFormState>(key: K, value: PropertyFormState[K]) =>

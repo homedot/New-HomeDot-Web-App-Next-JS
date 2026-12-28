@@ -29,6 +29,7 @@ type IconName =
   | "menu"
   | "close"
   | "phone"
+  | "smartphone"
   | "mail"
   | "chevronDown"
   | "arrowLeft"
@@ -210,6 +211,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   phone: (
     <path d="M6 3h3l1.5 5L8 9.5a12 12 0 0 0 6.5 6.5L16 14l5 1.5V19a2 2 0 0 1-2.2 2A16 16 0 0 1 5 7.2 2 2 0 0 1 7 5z" />
+  ),
+  smartphone: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M12 7v6M9.5 10.5 12 13l2.5-2.5M10.5 18h3" />
+    </>
   ),
   mail: (
     <>

@@ -14,11 +14,11 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import AmbientBackground from "@/components/AmbientBackground";
 import ScrollProgress from "@/components/ScrollProgress";
-import Reveal from "@/components/Reveal";
 import LoginModal, { type LoginModalHandle } from "@/components/LoginModal";
 import AvatarLightbox from "@/components/AvatarLightbox";
 import ContactUpdateModal from "./ContactUpdateModal";
 import AvatarCropModal from "@/components/AvatarCropModal";
+import LogoutConfirmModal from "@/components/LogoutConfirmModal";
 import BecomeProfessionalModal from "./BecomeProfessionalModal";
 // Refer & earn (user side) — temporarily disabled, see the "invite" tab
 // branch and its RailItem below.
@@ -87,6 +87,7 @@ export default function ProfileScreen() {
     tone: "success" | "error";
   } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [contactModal, setContactModal] = useState<"phone" | "email" | null>(
     null,
   );
@@ -300,6 +301,9 @@ export default function ProfileScreen() {
     !!mapLatLng && (mapLatLng.lat !== 0 || mapLatLng.lng !== 0);
 
   const showLoading = signedIn && !loaded;
+  const firstName = (profile?.name || "").trim().split(/\s+/)[0];
+  // Edit form and Help open as a full-width panel above the tiles.
+  const showPanel = editing || tab !== "profile";
 
   return (
     <div
@@ -367,6 +371,13 @@ export default function ProfileScreen() {
           }}
         />
       )}
+      {confirmLogout && (
+        <LogoutConfirmModal
+          loading={loggingOut}
+          onClose={() => setConfirmLogout(false)}
+          onConfirm={logout}
+        />
+      )}
       {showBecomeProfessional && (
         <BecomeProfessionalModal
           onClose={() => setShowBecomeProfessional(false)}
@@ -390,8 +401,79 @@ export default function ProfileScreen() {
       )}
 
       <section
-        style={{ ...wrap, paddingTop: spacing.xl, paddingBottom: spacing.huge }}
+        style={{ ...wrap, paddingTop: spacing.xxl, paddingBottom: spacing.huge }}
       >
+        {/* page header */}
+        <div
+          className="pr-in"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: spacing.md,
+            marginBottom: spacing.xl,
+          }}
+        >
+          <div>
+            <nav
+              aria-label="Breadcrumb"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: fontSize.sm,
+                color: colors.muted,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                aria-label="Back home"
+                className="pr-crumb"
+                style={{ color: "inherit", fontSize: "inherit" }}
+              >
+                Home
+              </button>
+              <Icon name="arrow" size={12} />
+              <span style={{ color: colors.ink2 }}>My Profile</span>
+            </nav>
+            <h1
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(28px, 3.4vw, 36px)",
+                fontWeight: 600,
+                letterSpacing: "-0.03em",
+                marginTop: 6,
+              }}
+            >
+              My Profile
+            </h1>
+          </div>
+          {signedIn && loaded && (
+            <button
+              type="button"
+              onClick={() => setConfirmLogout(true)}
+              disabled={loggingOut}
+              className="pr-logout"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 44,
+                padding: "0 16px",
+                borderRadius: radius.full,
+                fontSize: fontSize.sm,
+                fontWeight: 600,
+                color: "#C62F35",
+              }}
+            >
+              <Icon name="logout" size={16} />
+              {loggingOut ? "Logging out…" : "Log out"}
+            </button>
+          )}
+        </div>
+
         {signedIn === false && (
           <div
             style={{
@@ -473,522 +555,522 @@ export default function ProfileScreen() {
         )}
 
         {signedIn && loaded && (
-          <div
-            className="grid grid-cols-1 xl:grid-cols-[264px_1fr_280px]"
-            style={{ gap: spacing.xl, alignItems: "start" }}
-          >
-            {/* sidebar */}
-            <Reveal
-              className="relative xl:sticky xl:top-24"
-              style={{
-                overflow: "hidden",
-                background: `linear-gradient(165deg, ${colors.primary} 0%, ${colors.primaryDeep} 100%)`,
-                borderRadius: radius.lg,
-                padding: "24px 20px",
-                boxShadow: shadow.md,
-                display: "flex",
-                flexDirection: "column",
-                gap: spacing.lg,
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  right: -50,
-                  top: -60,
-                  width: 180,
-                  height: 180,
-                  borderRadius: "50%",
-                  background: colors.accent,
-                  filter: "blur(60px)",
-                  opacity: 0.3,
-                }}
-              />
-              <button
-                onClick={() => router.push("/")}
-                aria-label="Back home"
-                style={{
-                  position: "relative",
-                  width: 36,
-                  height: 36,
-                  borderRadius: "50%",
-                  background: "rgba(255,255,255,0.12)",
-                  color: colors.white,
-                  display: "grid",
-                  placeItems: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Icon name="arrowLeft" size={17} />
-              </button>
-
+          <>
+            {showPanel && (
               <div
+                key={`${tab}-${editing ? "edit" : "view"}`}
+                className="pr-panel-in"
                 style={{
-                  position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  textAlign: "center",
-                  gap: 4,
+                  background: colors.card,
+                  border: `1px solid ${colors.line}`,
+                  borderRadius: 24,
+                  boxShadow: shadow.sm,
+                  padding: "clamp(20px, 3vw, 30px)",
+                  marginBottom: spacing.lg,
                 }}
               >
-                <div style={{ position: "relative", marginBottom: 10 }}>
-                  <button
-                    type="button"
-                    className="avatar-photo-btn"
-                    aria-label={
-                      profile?.profileImage
-                        ? "View profile photo"
-                        : "Profile photo"
-                    }
-                    onClick={() =>
-                      profile?.profileImage && setAvatarExpanded(true)
-                    }
-                    disabled={!profile?.profileImage}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: spacing.md,
+                    paddingBottom: spacing.lg,
+                    marginBottom: spacing.lg,
+                    borderBottom: `1px solid ${colors.line}`,
+                  }}
+                >
+                  <h2
                     style={{
-                      display: "block",
-                      width: 96,
-                      height: 96,
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      border: "3px solid rgba(255,255,255,0.9)",
-                      background: "rgba(255,255,255,0.14)",
-                      padding: 0,
-                      position: "relative",
-                      cursor: profile?.profileImage ? "zoom-in" : "default",
+                      fontFamily: "var(--font-display)",
+                      fontSize: "clamp(19px, 2.2vw, 23px)",
+                      fontWeight: 600,
+                      letterSpacing: "-0.02em",
                     }}
                   >
-                    {profile?.profileImage ? (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={profile.profileImage}
-                          alt=""
+                    {editing ? "Edit Profile Information" : "Help"}
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={editing ? cancelEdit : () => goToTab("profile")}
+                    className="pr-close"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: "50%",
+                      background: colors.bg,
+                      color: colors.ink2,
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
+
+                {editing ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: spacing.lg,
+                    }}
+                  >
+                    {/* Email/phone go through their own OTP-verified update
+                        flow (ContactUpdateModal) — their tiles below stay
+                        visible while this form is open. */}
+                    <label
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 6,
+                      }}
+                    >
+                      <FieldLabel>Name</FieldLabel>
+                      <input
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="pr-input"
+                        style={fieldStyle}
+                      />
+                    </label>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 6,
+                      }}
+                    >
+                      <FieldLabel>Location</FieldLabel>
+                      <LocationMapPicker
+                        value={location}
+                        onChange={setLocation}
+                        height={200}
+                      />
+                    </div>
+                    {saveError && (
+                      <p
+                        role="alert"
+                        className="pr-error-in"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          color: "#C0392B",
+                          fontSize: fontSize.sm,
+                          background: "rgba(192,57,43,0.07)",
+                          border: "1px solid rgba(192,57,43,0.2)",
+                          borderRadius: radius.sm,
+                          padding: "10px 12px",
+                        }}
+                      >
+                        <Icon name="alertTriangle" size={15} />
+                        {saveError}
+                      </p>
+                    )}
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: spacing.sm,
+                      }}
+                    >
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={saveEdit}
+                        disabled={saving || !isDirty}
+                        icon={
+                          saving ? undefined : <Icon name="check" size={16} />
+                        }
+                      >
+                        {saving ? "Saving…" : "Save changes"}
+                      </Button>
+                      <Button variant="outline" size="md" onClick={cancelEdit}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : tab === "invite" ? (
+                  // Refer & earn (user side) — temporarily disabled.
+                  // <InviteFriendPanel />
+                  null
+                ) : (
+                  <HelpPanel />
+                )}
+              </div>
+            )}
+
+            <div className="pr-bento">
+              {/* identity tile */}
+              <section
+                className="pr-tile pr-in pr-sp2 pr-rs2"
+                style={{
+                  background: `linear-gradient(150deg, ${colors.primary} 0%, ${colors.primaryDeep} 100%)`,
+                  color: colors.white,
+                  borderRadius: 24,
+                  padding: "clamp(22px, 3vw, 30px)",
+                  position: "relative",
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: spacing.xl,
+                  boxShadow: shadow.md,
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pr-orb"
+                  style={{
+                    position: "absolute",
+                    right: -60,
+                    top: -60,
+                    width: 220,
+                    height: 220,
+                    borderRadius: "50%",
+                    background: colors.accent,
+                    filter: "blur(70px)",
+                    opacity: 0.35,
+                    pointerEvents: "none",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 18,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div className="pr-avatar-in" style={{ position: "relative", flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="avatar-photo-btn"
+                      aria-label={
+                        profile?.profileImage
+                          ? "View profile photo"
+                          : "Profile photo"
+                      }
+                      onClick={() =>
+                        profile?.profileImage && setAvatarExpanded(true)
+                      }
+                      disabled={!profile?.profileImage}
+                      style={{
+                        display: "block",
+                        width: 96,
+                        height: 96,
+                        borderRadius: 28,
+                        overflow: "hidden",
+                        border: "3px solid rgba(255,255,255,0.9)",
+                        background: "rgba(255,255,255,0.12)",
+                        padding: 0,
+                        position: "relative",
+                        cursor: profile?.profileImage ? "zoom-in" : "default",
+                      }}
+                    >
+                      {profile?.profileImage ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={profile.profileImage}
+                            alt=""
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              display: "block",
+                            }}
+                          />
+                          <span
+                            className="avatar-photo-hint"
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              background: "rgba(16,28,48,0.35)",
+                              display: "grid",
+                              placeItems: "center",
+                            }}
+                          >
+                            <Icon name="search" size={18} color={colors.white} />
+                          </span>
+                        </>
+                      ) : (
+                        <span
                           style={{
                             width: "100%",
                             height: "100%",
-                            objectFit: "cover",
-                            display: "block",
+                            display: "grid",
+                            placeItems: "center",
+                            color: colors.white,
                           }}
-                        />
+                        >
+                          <Icon name="user" size={40} />
+                        </span>
+                      )}
+                      {uploadingAvatar && (
                         <span
-                          className="avatar-photo-hint"
+                          aria-hidden="true"
                           style={{
                             position: "absolute",
                             inset: 0,
-                            background: "rgba(16,28,48,0.35)",
+                            background: "rgba(16,28,48,0.55)",
                             display: "grid",
                             placeItems: "center",
                           }}
                         >
-                          <Icon name="search" size={18} color={colors.white} />
+                          <span className="pr-spinner" />
                         </span>
-                      </>
-                    ) : (
-                      <span
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          display: "grid",
-                          placeItems: "center",
-                          color: colors.white,
-                        }}
-                      >
-                        <Icon name="user" size={40} />
-                      </span>
-                    )}
-                  </button>
-                  <span
-                    style={{
-                      position: "absolute",
-                      inset: -4,
-                      borderRadius: "50%",
-                      border: "1.5px solid rgba(255,255,255,0.25)",
-                      pointerEvents: "none",
-                    }}
-                  />
-                  <button
-                    aria-label="Change profile photo"
-                    onClick={() => avatarInputRef.current?.click()}
-                    disabled={uploadingAvatar}
-                    style={{
-                      position: "absolute",
-                      right: -2,
-                      bottom: -2,
-                      width: 30,
-                      height: 30,
-                      borderRadius: "50%",
-                      background: colors.white,
-                      color: colors.primary,
-                      border: `2px solid ${colors.primary}`,
-                      display: "grid",
-                      placeItems: "center",
-                    }}
-                  >
-                    <Icon name="camera" size={14} />
-                  </button>
-                  <input
-                    ref={avatarInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={onAvatarSelected}
-                    style={{ display: "none" }}
-                  />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Change profile photo"
+                      className="pr-camera-btn"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={uploadingAvatar}
+                      style={{
+                        position: "absolute",
+                        right: -6,
+                        bottom: -6,
+                        width: 34,
+                        height: 34,
+                        borderRadius: 12,
+                        background: colors.white,
+                        color: colors.primary,
+                        display: "grid",
+                        placeItems: "center",
+                        boxShadow: "0 6px 14px -6px rgba(0,0,0,0.45)",
+                      }}
+                    >
+                      <Icon name="camera" size={15} />
+                    </button>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={onAvatarSelected}
+                      style={{ display: "none" }}
+                    />
+                  </div>
+                  <div style={{ minWidth: 0, flex: "1 1 160px" }}>
+                    <span
+                      style={{
+                        fontSize: fontSize.sm,
+                        color: "rgba(255,255,255,0.7)",
+                      }}
+                    >
+                      {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+                    </span>
+                    <h2
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: "clamp(24px, 2.8vw, 30px)",
+                        fontWeight: 600,
+                        letterSpacing: "-0.02em",
+                        marginTop: 2,
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {uploadingAvatar
+                        ? "Uploading…"
+                        : profile?.name || "Your account"}
+                    </h2>
+                  </div>
                 </div>
-                <h3
+
+                <div
                   style={{
-                    color: colors.white,
-                    fontSize: fontSize.lg,
-                    fontWeight: 700,
+                    position: "relative",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 14,
                   }}
                 >
-                  {uploadingAvatar
-                    ? "Uploading…"
-                    : profile?.name || "Your account"}
-                </h3>
-                {profile?.location && (
-                  <span
-                    style={{
-                      fontSize: fontSize.xs,
-                      color: "rgba(255,255,255,0.65)",
-                    }}
-                  >
-                    {profile.location}
-                  </span>
-                )}
-              </div>
-
-              <div
-                style={{
-                  position: "relative",
-                  borderTop: "1px solid rgba(255,255,255,0.14)",
-                  paddingTop: spacing.md,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
-                }}
-              >
-                <SidebarNavItem
-                  icon="user"
-                  label="Profile"
-                  active={tab === "profile"}
-                  onClick={() => goToTab("profile")}
-                />
-                <SidebarNavItem
-                  icon="briefcase"
-                  label="My Project"
-                  active={false}
-                  onClick={() => router.push("/projects")}
-                />
-                <SidebarNavItem
-                  icon="house"
-                  label="My Property"
-                  active={false}
-                  onClick={() => router.push("/property/my")}
-                />
-                <SidebarNavItem
-                  icon="mail"
-                  label="Enquiries"
-                  active={false}
-                  onClick={() => router.push("/enquiries")}
-                />
-              </div>
-            </Reveal>
-
-            {/* profile information card */}
-            <Reveal
-              style={{
-                background: colors.card,
-                border: `1px solid ${colors.line}`,
-                borderRadius: radius.lg,
-                boxShadow: shadow.sm,
-                padding: "clamp(20px, 3vw, 30px)",
-              }}
-            >
-              {tab === "profile" ? (
-                <>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      gap: spacing.md,
-                      paddingBottom: spacing.lg,
-                      marginBottom: spacing.lg,
-                      borderBottom: `1px solid ${colors.line}`,
-                    }}
-                  >
-                    <div>
-                      <h1
-                        style={{
-                          fontFamily: "var(--font-display)",
-                          fontSize: "clamp(21px, 2.4vw, 26px)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        Profile Information
-                      </h1>
-                      <p
-                        style={{
-                          color: colors.muted,
-                          fontSize: fontSize.sm,
-                          marginTop: 6,
-                        }}
-                      >
-                        Manage your personal details and address.
-                      </p>
-                    </div>
+                  {profile?.location && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "flex-start",
+                        gap: 7,
+                        fontSize: fontSize.base,
+                        color: "rgba(255,255,255,0.85)",
+                      }}
+                    >
+                      <span style={{ flexShrink: 0, marginTop: 2 }}>
+                        <Icon name="location" size={15} />
+                      </span>
+                      {profile.location}
+                    </span>
+                  )}
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     {!editing && (
                       <button
-                        onClick={startEdit}
+                        type="button"
+                        onClick={() => {
+                          setTab("profile");
+                          startEdit();
+                        }}
+                        className="pr-btn"
                         style={{
+                          height: 44,
+                          padding: "0 20px",
+                          borderRadius: radius.full,
+                          background: colors.white,
+                          color: colors.primary,
+                          fontSize: fontSize.sm,
+                          fontWeight: 600,
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 7,
-                          fontSize: fontSize.sm - 0.5,
-                          fontWeight: 600,
-                          color: colors.primary,
-                          background: colors.primarySoft,
-                          padding: "10px 16px",
-                          borderRadius: radius.full,
-                          whiteSpace: "nowrap",
                         }}
                       >
                         <Icon name="edit" size={15} /> Edit profile
                       </button>
                     )}
-                  </div>
-
-                  {!editing ? (
-                    <>
-                      <div
-                        className="grid grid-cols-1 sm:grid-cols-2"
-                        style={{ gap: spacing.md }}
-                      >
-                        <InfoField
-                          icon="user"
-                          label="Name"
-                          value={profile?.name || "—"}
-                        />
-                        <InfoField
-                          icon="mail"
-                          label="Email"
-                          value={profile?.email || "—"}
-                          onChangeClick={() => setContactModal("email")}
-                        />
-                        <InfoField
-                          icon="phone"
-                          label="Contact"
-                          value={profile?.mobile || "—"}
-                          onChangeClick={() => setContactModal("phone")}
-                        />
-                        <InfoField
-                          icon="location"
-                          label="Location"
-                          value={profile?.location || "—"}
-                        />
-                      </div>
-                      {profile?.location && hasRealMapLocation && mapLatLng && (
-                        <div
-                          style={{
-                            marginTop: spacing.lg,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: spacing.sm,
-                          }}
-                        >
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 7,
-                              fontSize: fontSize.sm,
-                              fontWeight: 600,
-                              color: colors.ink2,
-                            }}
-                          >
-                            <Icon name="location" size={16} /> Location on map
-                          </span>
-                          <LocationMapView
-                            {...mapLatLng}
-                            address={profile.location}
-                          />
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div
+                    <button
+                      type="button"
+                      onClick={() =>
+                        goToTab(tab === "help" ? "profile" : "help")
+                      }
+                      aria-pressed={tab === "help"}
+                      className="pr-btn"
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: spacing.lg,
+                        height: 44,
+                        padding: "0 20px",
+                        borderRadius: radius.full,
+                        background:
+                          tab === "help"
+                            ? "rgba(255,255,255,0.22)"
+                            : "rgba(255,255,255,0.1)",
+                        color: colors.white,
+                        border: "1px solid rgba(255,255,255,0.25)",
+                        fontSize: fontSize.sm,
+                        fontWeight: 600,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 7,
                       }}
                     >
-                      {/* Email/phone go through their own OTP-verified update flow
-                          (see ContactUpdateModal), not the name/location save below —
-                          shown here too so they're not hidden while editing. */}
-                      <div
-                        className="grid grid-cols-1 sm:grid-cols-2"
-                        style={{ gap: spacing.md }}
-                      >
-                        <InfoField
-                          icon="mail"
-                          label="Email"
-                          value={profile?.email || "—"}
-                          onChangeClick={() => setContactModal("email")}
-                        />
-                        <InfoField
-                          icon="phone"
-                          label="Contact"
-                          value={profile?.mobile || "—"}
-                          onChangeClick={() => setContactModal("phone")}
-                        />
-                      </div>
-                      <label
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: fontSize.xs,
-                            fontWeight: 700,
-                            color: colors.muted,
-                            textTransform: "uppercase",
-                            letterSpacing: 0.5,
-                          }}
-                        >
-                          Name
-                        </span>
-                        <input
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          style={fieldStyle}
-                        />
-                      </label>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: fontSize.xs,
-                            fontWeight: 700,
-                            color: colors.muted,
-                            textTransform: "uppercase",
-                            letterSpacing: 0.5,
-                          }}
-                        >
-                          Location
-                        </span>
-                        <LocationMapPicker
-                          value={location}
-                          onChange={setLocation}
-                          height={200}
-                        />
-                      </div>
-                      {saveError && (
-                        <p style={{ color: "#C0392B", fontSize: fontSize.sm }}>
-                          {saveError}
-                        </p>
-                      )}
-                      <div style={{ display: "flex", gap: spacing.sm }}>
-                        <Button
-                          variant="primary"
-                          size="md"
-                          onClick={saveEdit}
-                          disabled={saving || !isDirty}
-                          icon={
-                            saving ? undefined : <Icon name="check" size={16} />
-                          }
-                        >
-                          {saving ? "Saving…" : "Save changes"}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="md"
-                          onClick={cancelEdit}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : tab === "invite" ? (
-                // Refer & earn (user side) — temporarily disabled.
-                // <InviteFriendPanel />
-                null
-              ) : (
-                <HelpPanel />
-              )}
-            </Reveal>
+                      <Icon name="shield" size={15} /> Help
+                    </button>
+                  </div>
+                </div>
+              </section>
 
-            {/* quick links rail */}
-            <Reveal
-              className="relative xl:sticky xl:top-24"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: spacing.md,
-              }}
-            >
-              <div
+              <ContactTile
+                label="Email"
+                value={profile?.email || "—"}
+                onChange={() => setContactModal("email")}
+                delay={60}
+              />
+              <ContactTile
+                label="Contact"
+                value={profile?.mobile || "—"}
+                onChange={() => setContactModal("phone")}
+                delay={120}
+              />
+
+              {/* map tile */}
+              <section
+                className="pr-tile pr-in pr-sp2"
                 style={{
-                  background: colors.card,
+                  animationDelay: "180ms",
+                  borderRadius: 24,
                   border: `1px solid ${colors.line}`,
-                  borderRadius: radius.lg,
-                  boxShadow: shadow.sm,
-                  padding: 8,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
+                  overflow: "hidden",
+                  position: "relative",
+                  minHeight: 200,
+                  background: colors.card,
                 }}
               >
-                <RailItem
-                  icon="heart"
-                  label="Favorites"
-                  active={false}
-                  onClick={() => router.push("/favorites")}
-                />
-                {/* Refer & earn (user side) — temporarily disabled.
-                <RailItem
-                  icon="user"
-                  label="Invite a Friend"
-                  active={tab === "invite"}
-                  onClick={() => goToTab("invite")}
-                /> */}
-                <RailItem
-                  icon="shield"
-                  label="Help"
-                  active={tab === "help"}
-                  onClick={() => goToTab("help")}
-                />
-                <RailItem
-                  icon="logout"
-                  label={loggingOut ? "Logging out…" : "Log out"}
-                  danger
-                  active={false}
-                  onClick={logout}
-                  disabled={loggingOut}
-                />
-              </div>
+                {profile?.location && hasRealMapLocation && mapLatLng ? (
+                  <LocationMapView {...mapLatLng} address={profile.location} />
+                ) : (
+                  <div
+                    style={{
+                      height: "100%",
+                      minHeight: 200,
+                      padding: 20,
+                      boxSizing: "border-box",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <TileLabel>Location</TileLabel>
+                    <b
+                      style={{
+                        fontSize: fontSize.md,
+                        color: colors.ink,
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {profile?.location || "—"}
+                    </b>
+                    <span style={{ fontSize: fontSize.xs, color: colors.muted }}>
+                      Set your location with Edit profile to see it on the
+                      map.
+                    </span>
+                  </div>
+                )}
+              </section>
+
+              <ShortcutTile
+                icon="briefcase"
+                label="My Project"
+                sub="Home projects with your professionals"
+                tint="#E9ECF2"
+                ink={colors.primary}
+                delay={240}
+                onClick={() => router.push("/projects")}
+              />
+              <ShortcutTile
+                icon="house"
+                label="My Property"
+                sub="Manage the listings you've posted"
+                tint="#DDF1F3"
+                ink="#0B5F6A"
+                delay={300}
+                onClick={() => router.push("/property/my")}
+              />
+              <ShortcutTile
+                icon="mail"
+                label="Enquiries"
+                sub="Enquiries sent & their responses"
+                tint="#E3EEFB"
+                ink="#1F4F8A"
+                delay={360}
+                onClick={() => router.push("/enquiries")}
+              />
+              <ShortcutTile
+                icon="heart"
+                label="Favorites"
+                sub="Saved properties, pros & blogs"
+                tint="#FBE6EC"
+                ink="#8E1D3C"
+                delay={420}
+                onClick={() => router.push("/favorites")}
+              />
+              {/* Refer & earn (user side) — temporarily disabled.
+              <ShortcutTile icon="user" label="Invite a Friend" … onClick={() => goToTab("invite")} /> */}
 
               {hasProfessionalRole ? (
                 <div
-                  className="pr-pro-card"
+                  className="pr-pro-card pr-in pr-sp2"
                   style={{
+                    animationDelay: "480ms",
                     background: `linear-gradient(150deg, ${colors.primaryDeep}, ${colors.primary})`,
-                    borderRadius: radius.lg,
-                    padding: 18,
+                    borderRadius: 24,
+                    padding: 22,
                     display: "flex",
                     flexDirection: "column",
-                    gap: 10,
+                    justifyContent: "center",
+                    gap: 12,
                     overflow: "hidden",
                   }}
                 >
@@ -997,7 +1079,7 @@ export default function ProfileScreen() {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 10,
+                      gap: 12,
                       position: "relative",
                     }}
                   >
@@ -1005,24 +1087,24 @@ export default function ProfileScreen() {
                       <span
                         className="pr-pro-badge-icon"
                         style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 9,
+                          width: 44,
+                          height: 44,
+                          borderRadius: 14,
                           background: "rgba(255,255,255,0.16)",
                           display: "grid",
                           placeItems: "center",
                         }}
                       >
-                        <Icon name="hardhat" size={16} color={colors.white} />
+                        <Icon name="hardhat" size={19} color={colors.white} />
                       </span>
                       <span className="pr-pro-sparkle" aria-hidden="true">
                         <Icon name="sparkle" size={11} color="#F5A623" />
                       </span>
                     </span>
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <b
                         style={{
-                          fontSize: fontSize.sm,
+                          fontSize: fontSize.md,
                           display: "block",
                           color: colors.white,
                         }}
@@ -1072,12 +1154,12 @@ export default function ProfileScreen() {
                     disabled={switchingRole}
                     className={`pr-switch-btn pr-switch-btn-light${switchingRole ? " pr-switch-loading" : ""}`}
                     style={{
-                      height: 40,
+                      height: 44,
                       borderRadius: radius.md,
                       background: colors.white,
                       border: `1px solid ${colors.white}`,
                       color: colors.primary,
-                      fontSize: fontSize.xs,
+                      fontSize: fontSize.sm,
                       fontWeight: 700,
                       display: "inline-flex",
                       alignItems: "center",
@@ -1094,98 +1176,97 @@ export default function ProfileScreen() {
                 </div>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setShowBecomeProfessional(true)}
+                  className="pr-tile pr-in pr-sp2"
                   style={{
-                    background: `linear-gradient(150deg, ${colors.primaryDeep}, ${colors.primary})`,
-                    borderRadius: radius.lg,
-                    padding: 20,
-                    color: colors.white,
-                    textAlign: "center",
-                    boxShadow: shadow.sm,
+                    animationDelay: "480ms",
+                    textAlign: "left",
+                    background: "#FFF4E0",
+                    border: "1px solid #F3D9A8",
+                    borderRadius: 24,
+                    padding: 24,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 16,
+                    color: colors.ink,
                   }}
                 >
                   <span
+                    className="pr-pro-badge-icon"
                     style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      background: "rgba(255,255,255,0.14)",
+                      width: 52,
+                      height: 52,
+                      borderRadius: 16,
+                      background: colors.gold,
+                      color: colors.ink,
                       display: "grid",
                       placeItems: "center",
-                      margin: "0 auto 12px",
+                      flexShrink: 0,
                     }}
                   >
-                    <Icon name="hardhat" size={18} />
+                    <Icon name="hardhat" size={22} />
                   </span>
-                  <b
-                    style={{
-                      fontSize: fontSize.sm + 1,
-                      display: "block",
-                      marginBottom: 5,
-                    }}
-                  >
-                    Become a Professional
-                  </b>
-                  <p
-                    style={{
-                      fontSize: fontSize.xs,
-                      color: "rgba(255,255,255,0.72)",
-                      lineHeight: 1.45,
-                    }}
-                  >
-                    List your trade and start getting enquiries.
-                  </p>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b
+                      style={{
+                        display: "block",
+                        fontSize: fontSize.lg - 1,
+                      }}
+                    >
+                      Become a Professional
+                    </b>
+                    <span style={{ fontSize: fontSize.sm, color: "#6B4A10" }}>
+                      List your trade and start getting enquiries.
+                    </span>
+                  </span>
+                  <span className="pr-tile-arrow">
+                    <Icon name="arrow" size={18} />
+                  </span>
                 </button>
               )}
 
-              <div
+              <section
+                className="pr-tile pr-in pr-sp2"
                 style={{
-                  background: `linear-gradient(150deg, ${colors.primaryDeep}, ${colors.primary})`,
-                  borderRadius: radius.lg,
-                  padding: 20,
-                  color: colors.white,
-                  textAlign: "center",
-                  boxShadow: shadow.sm,
+                  animationDelay: "540ms",
+                  background: colors.card,
+                  border: `1px solid ${colors.line}`,
+                  borderRadius: 24,
+                  padding: 24,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 16,
+                  flexWrap: "wrap",
                 }}
               >
                 <span
+                  className="pr-app-icon"
                   style={{
                     width: 44,
                     height: 44,
-                    borderRadius: 12,
-                    background: "rgba(255,255,255,0.14)",
+                    borderRadius: 14,
+                    background: colors.primarySoft,
+                    color: colors.primary,
                     display: "grid",
                     placeItems: "center",
-                    margin: "0 auto 12px",
+                    flexShrink: 0,
                   }}
                 >
-                  <Icon name="sparkle" size={18} />
+                  <Icon name="smartphone" size={19} />
                 </span>
-                <b
-                  style={{
-                    fontSize: fontSize.sm + 1,
-                    display: "block",
-                    marginBottom: 5,
-                  }}
-                >
-                  Get the HomeDot app
-                </b>
-                <p
-                  style={{
-                    fontSize: fontSize.xs,
-                    color: "rgba(255,255,255,0.72)",
-                    lineHeight: 1.45,
-                    marginBottom: 14,
-                  }}
-                >
-                  Track projects &amp; chat on the go.
-                </p>
-                <div style={{ display: "flex", justifyContent: "center" }}>
-                  <StoreButtons size="sm" />
+                <div style={{ flex: "1 1 160px" }}>
+                  <b style={{ fontSize: fontSize.md, display: "block" }}>
+                    Get the HomeDot app
+                  </b>
+                  <span style={{ fontSize: fontSize.sm, color: colors.muted }}>
+                    Track projects &amp; chat on the go.
+                  </span>
                 </div>
-              </div>
-            </Reveal>
-          </div>
+                <StoreButtons size="sm" />
+              </section>
+            </div>
+          </>
         )}
       </section>
 
@@ -1194,6 +1275,7 @@ export default function ProfileScreen() {
       {toast && (
         <div
           className="pr-toast"
+          role="status"
           style={{
             position: "fixed",
             bottom: 24,
@@ -1241,105 +1323,163 @@ export default function ProfileScreen() {
   );
 }
 
-function RailItem({
-  icon,
-  label,
-  onClick,
-  danger,
-  active,
-  disabled,
-}: {
-  icon: "heart" | "logout" | "user" | "shield";
-  label: string;
-  onClick?: () => void;
-  danger?: boolean;
-  active: boolean;
-  disabled?: boolean;
-}) {
+function TileLabel({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="pr-railitem"
+    <span
       style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        padding: "12px 12px",
-        borderRadius: 11,
-        textAlign: "left",
-        background: active ? colors.primarySoft : undefined,
+        fontSize: fontSize.xs,
+        fontWeight: 700,
+        color: colors.muted,
+        textTransform: "uppercase",
+        letterSpacing: 0.6,
       }}
     >
-      <span
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 9,
-          background: danger
-            ? "rgba(229,72,77,0.1)"
-            : active
-              ? colors.card
-              : colors.bg,
-          color: danger ? "#E5484D" : active ? colors.primary : colors.ink2,
-          display: "grid",
-          placeItems: "center",
-          flexShrink: 0,
-        }}
-      >
-        <Icon name={icon} size={17} />
-      </span>
-      <span
-        style={{
-          flex: 1,
-          fontSize: fontSize.sm,
-          fontWeight: 500,
-          color: danger ? "#E5484D" : active ? colors.primary : colors.ink,
-        }}
-      >
-        {label}
-      </span>
-      <Icon
-        name="chevronDown"
-        size={14}
-        className="pr-railchev"
-        color={colors.muted}
-      />
-    </button>
+      {children}
+    </span>
   );
 }
 
-function SidebarNavItem({
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        fontSize: fontSize.xs,
+        fontWeight: 700,
+        color: colors.muted,
+        textTransform: "uppercase",
+        letterSpacing: 0.5,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ContactTile({
+  label,
+  value,
+  onChange,
+  delay,
+}: {
+  label: string;
+  value: string;
+  onChange: () => void;
+  delay: number;
+}) {
+  return (
+    <section
+      className="pr-tile pr-in"
+      style={{
+        animationDelay: `${delay}ms`,
+        background: colors.card,
+        border: `1px solid ${colors.line}`,
+        borderRadius: 24,
+        padding: 20,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: 12,
+        minWidth: 0,
+      }}
+    >
+      <TileLabel>{label}</TileLabel>
+      <b
+        style={{
+          fontSize: fontSize.md - 1,
+          color: colors.ink,
+          wordBreak: "break-word",
+        }}
+      >
+        {value}
+      </b>
+      <button
+        type="button"
+        onClick={onChange}
+        className="pr-change-btn"
+        style={{
+          alignSelf: "flex-start",
+          height: 34,
+          padding: "0 14px",
+          borderRadius: radius.full,
+          background: colors.primarySoft,
+          color: colors.primary,
+          fontSize: fontSize.xs,
+          fontWeight: 700,
+        }}
+      >
+        Change
+      </button>
+    </section>
+  );
+}
+
+function ShortcutTile({
   icon,
   label,
-  active,
+  sub,
+  tint,
+  ink,
+  delay,
   onClick,
 }: {
   icon: IconName;
   label: string;
-  active: boolean;
+  sub: string;
+  tint: string;
+  ink: string;
+  delay: number;
   onClick: () => void;
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={active ? undefined : "pr-navitem"}
+      className="pr-tile pr-in"
       style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        padding: "13px 14px",
-        borderRadius: 12,
-        background: active ? colors.white : "transparent",
-        color: active ? colors.primary : "rgba(255,255,255,0.82)",
-        fontSize: fontSize.sm,
-        fontWeight: active ? 600 : 500,
+        animationDelay: `${delay}ms`,
+        background: colors.card,
+        border: `1px solid ${colors.line}`,
+        borderRadius: 24,
+        padding: 20,
         textAlign: "left",
+        color: colors.ink,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: 16,
+        minHeight: 150,
       }}
     >
-      <Icon name={icon} size={18} />
-      <span style={{ flex: 1 }}>{label}</span>
-      {active && <Icon name="arrow" size={14} />}
+      <span
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          width: "100%",
+        }}
+      >
+        <span
+          className="pr-tile-icon"
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 14,
+            background: tint,
+            color: ink,
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          <Icon name={icon} size={19} />
+        </span>
+        <span className="pr-tile-arrow pr-tile-arrow-diag" style={{ color: colors.muted }}>
+          <Icon name="arrow" size={15} />
+        </span>
+      </span>
+      <span>
+        <b style={{ display: "block", fontSize: fontSize.md }}>{label}</b>
+        <span style={{ fontSize: fontSize.xs, color: colors.muted }}>{sub}</span>
+      </span>
     </button>
   );
 }
@@ -1376,15 +1516,7 @@ function LocationMapView({
   }, [lat, lng]);
 
   return (
-    <div
-      style={{
-        position: "relative",
-        borderRadius: radius.md,
-        overflow: "hidden",
-        border: `1px solid ${colors.line}`,
-        height: 220,
-      }}
-    >
+    <div style={{ position: "absolute", inset: 0 }}>
       <div
         ref={mapDivRef}
         style={{ width: "100%", height: "100%", background: colors.bg }}
@@ -1392,15 +1524,15 @@ function LocationMapView({
       <div
         style={{
           position: "absolute",
-          left: 16,
-          bottom: 16,
-          right: 16,
+          left: 14,
+          bottom: 14,
+          right: 14,
           display: "flex",
           alignItems: "center",
           gap: 8,
           background: colors.card,
-          padding: "11px 15px",
-          borderRadius: 11,
+          padding: "10px 14px",
+          borderRadius: 12,
           boxShadow: shadow.md,
           fontSize: fontSize.sm - 0.5,
           fontWeight: 500,
@@ -1418,75 +1550,6 @@ function LocationMapView({
           {address}
         </span>
       </div>
-    </div>
-  );
-}
-
-function InfoField({
-  icon,
-  label,
-  value,
-  onChangeClick,
-}: {
-  icon: "user" | "mail" | "phone" | "location";
-  label: string;
-  value: string;
-  onChangeClick?: () => void;
-}) {
-  return (
-    <div
-      style={{
-        background: colors.bg,
-        border: `1px solid ${colors.line}`,
-        borderRadius: radius.md,
-        padding: "16px 18px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 7,
-            fontSize: fontSize.xs,
-            fontWeight: 600,
-            color: colors.muted,
-          }}
-        >
-          <Icon name={icon} size={15} /> {label}
-        </span>
-        {onChangeClick && (
-          <button
-            onClick={onChangeClick}
-            style={{
-              fontSize: fontSize.xs,
-              fontWeight: 700,
-              color: colors.primary,
-            }}
-          >
-            Change
-          </button>
-        )}
-      </div>
-      <span
-        style={{
-          fontSize: fontSize.md,
-          fontWeight: 600,
-          color: colors.ink,
-          wordBreak: "break-word",
-        }}
-      >
-        {value}
-      </span>
     </div>
   );
 }

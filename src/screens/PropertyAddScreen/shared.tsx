@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useProfileStore } from "@/store/useProfileStore";
 import { colors } from "@/constants/colors";
 import { radius, spacing, fontSize } from "@/utils/size";
 import Icon, { type IconName } from "@/components/Icon";
@@ -477,6 +478,40 @@ export function isDetailsComplete(
   purpose: ListingPurpose,
 ): boolean {
   return getMissingFields(kind, f, purpose).length === 0;
+}
+
+// The "Property consultant" field is internal — only these HomeDot accounts
+// (matched on the signed-in user's profile mobile number or email) see it,
+// on both the Add Property form and the My Property edit form.
+const CONSULTANT_FIELD_MOBILES = ["7012303017"];
+const CONSULTANT_FIELD_EMAILS = [
+  "mail@homedotapp.com",
+  "homedotofficial@gmail.com",
+];
+
+export function canSetPropertyConsultant(
+  profile: { mobile?: string; email?: string } | null | undefined,
+): boolean {
+  if (!profile) return false;
+  // Digits only, compared on the ending, so "+91 70123 03017" /
+  // "917012303017" still match.
+  const mobile = (profile.mobile ?? "").replace(/\D/g, "");
+  const email = (profile.email ?? "").trim().toLowerCase();
+  return (
+    (mobile !== "" &&
+      CONSULTANT_FIELD_MOBILES.some((m) => mobile.endsWith(m))) ||
+    (email !== "" && CONSULTANT_FIELD_EMAILS.includes(email))
+  );
+}
+
+/** Whether the signed-in user may see/set the Property consultant field.
+ * Loads the profile if it isn't yet (e.g. /property/add opened directly);
+ * false until it has loaded. */
+export function useCanSetPropertyConsultant(): boolean {
+  useEffect(() => {
+    useProfileStore.getState().fetch();
+  }, []);
+  return useProfileStore((s) => canSetPropertyConsultant(s.profile));
 }
 
 // Builds the wire payload for both property/create and property/update-info

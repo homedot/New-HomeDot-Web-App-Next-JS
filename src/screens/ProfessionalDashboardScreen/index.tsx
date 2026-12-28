@@ -25,6 +25,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import ProDashboardSidebar from "@/components/ProDashboardSidebar";
 import ProDashboardAnalytics from "@/components/ProDashboardAnalytics";
 import ProDashboardActivityChart from "@/components/ProDashboardActivityChart";
+import ProDashboardOnboarding from "@/components/ProDashboardOnboarding";
 import ProDashboardSkeleton from "@/components/ProDashboardSkeleton";
 import ProfessionalEnquiryCard from "@/components/ProfessionalEnquiry/Card";
 import RespondModal from "@/components/ProfessionalEnquiry/RespondModal";
@@ -709,13 +710,24 @@ export default function ProfessionalDashboardScreen() {
                       alignItems: "stretch",
                     }}
                   >
-                    <ProDashboardAnalytics
-                      ongoing={projects.ongoing.length}
-                      completed={projects.completed.length}
-                      jobCount={enq.enquiryCounts.job}
-                      directCount={enq.enquiryCounts.direct}
-                      rating={Number(info?.rating ?? 0)}
-                    />
+                    {/* A fresh sign-up has nothing to chart yet — show a
+                        profile-strength checklist instead of a 0% donut and
+                        empty bars. Waits for enquiries to load so an active
+                        professional never sees it flash. */}
+                    {!enq.loading &&
+                    enquiryTotal === 0 &&
+                    projects.ongoing.length + projects.completed.length === 0 &&
+                    (home.totalProjects ?? 0) === 0 ? (
+                      <ProDashboardOnboarding home={home} />
+                    ) : (
+                      <ProDashboardAnalytics
+                        ongoing={projects.ongoing.length}
+                        completed={projects.completed.length}
+                        jobCount={enq.enquiryCounts.job}
+                        directCount={enq.enquiryCounts.direct}
+                        rating={Number(info?.rating ?? 0)}
+                      />
+                    )}
                     <ProDashboardActivityChart
                       projects={[
                         ...projects.ongoing,

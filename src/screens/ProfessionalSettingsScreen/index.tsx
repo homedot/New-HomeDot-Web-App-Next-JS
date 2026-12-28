@@ -15,6 +15,7 @@ import SiteFooter from "@/components/SiteFooter";
 import LoginModal, { type LoginModalHandle } from "@/components/LoginModal";
 import EmptyState from "@/components/EmptyState";
 import ProDashboardSidebar from "@/components/ProDashboardSidebar";
+import LogoutConfirmModal from "@/components/LogoutConfirmModal";
 import ProDashboardSkeleton from "@/components/ProDashboardSkeleton";
 import { getAuthToken, setActiveRole } from "@/utils/authStorage";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -37,6 +38,7 @@ export default function ProfessionalSettingsScreen() {
 
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
   const [roleError, setRoleError] = useState<string | null>(null);
 
@@ -150,11 +152,18 @@ export default function ProfessionalSettingsScreen() {
                 <SettingRow
                   icon="logout"
                   label={loggingOut ? "Logging out…" : "Log out"}
-                  onClick={logout}
+                  onClick={() => setConfirmLogout(true)}
                   disabled={loggingOut}
                   action={<Icon name="arrow" size={15} color={colors.muted} />}
                 />
               </SettingsCard>
+              {confirmLogout && (
+                <LogoutConfirmModal
+                  loading={loggingOut}
+                  onClose={() => setConfirmLogout(false)}
+                  onConfirm={logout}
+                />
+              )}
             </main>
           </div>
         )}

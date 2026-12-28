@@ -1494,35 +1494,139 @@ body {
   }
 }
 
-/* ProfileScreen sidebar nav rows (Profile / My Project / My Property /
-   Enquiries) — subtle white-wash hover fill for inactive rows, matching the
-   design reference's .acct-navitem. */
-.pr-navitem {
-  transition: background-color 0.15s ease;
+/* ProfileScreen (user side) — bento layout. Tiles rise in one after
+   another (per-tile animation-delay set inline), lift on hover, and
+   the edit/help panel fades up when it opens. */
+.pr-bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(150px, auto);
+  gap: 16px;
 }
 
-.pr-navitem:hover {
-  background: rgba(255, 255, 255, 0.08);
+.pr-sp2 { grid-column: span 2; }
+.pr-rs2 { grid-row: span 2; }
+
+@media (max-width: 900px) {
+  .pr-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ProfileScreen quick-links rail (Favorites / Log out) — subtle hover fill
-   plus a chevron nudge, matching the design reference's .acct-railitem. */
-.pr-railitem {
-  transition: background-color 0.15s ease;
+@media (max-width: 540px) {
+  .pr-bento { grid-template-columns: minmax(0, 1fr); }
+  .pr-sp2 { grid-column: auto; }
+  .pr-rs2 { grid-row: auto; }
 }
 
-.pr-railitem:hover {
-  background: #f5f5f7;
+@keyframes prTileIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
-.pr-railchev {
-  transform: rotate(-90deg);
-  transition: transform 0.15s ease;
+.pr-in {
+  animation: prTileIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.pr-railitem:hover .pr-railchev {
-  transform: rotate(-90deg) translateX(2px);
+.pr-tile {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.25s ease, border-color 0.2s ease;
 }
+
+.pr-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 34px -20px rgba(16, 28, 48, 0.5);
+}
+
+.pr-tile-icon {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4);
+}
+
+.pr-tile:hover .pr-tile-icon {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.pr-tile-arrow {
+  display: inline-flex;
+  transition: transform 0.2s ease;
+}
+
+.pr-tile-arrow-diag {
+  transform: rotate(-45deg);
+}
+
+.pr-tile:hover .pr-tile-arrow {
+  transform: translateX(4px);
+}
+
+.pr-tile:hover .pr-tile-arrow-diag {
+  transform: rotate(-45deg) translateX(4px);
+}
+
+@keyframes prOrbDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-18px, 14px) scale(1.08); }
+}
+
+.pr-orb {
+  animation: prOrbDrift 11s ease-in-out infinite;
+}
+
+.pr-avatar-in {
+  animation: pfAvatarIn 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.1) 0.15s both;
+}
+
+.pr-btn,
+.pr-camera-btn,
+.pr-change-btn,
+.pr-close,
+.pr-logout {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1.3), background-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.pr-btn:hover { transform: translateY(-1px); }
+.pr-btn:active { transform: scale(0.97); }
+.pr-camera-btn:hover:not(:disabled) { transform: scale(1.1); }
+.pr-camera-btn:active:not(:disabled) { transform: scale(0.94); }
+.pr-change-btn:hover { background: #101c30 !important; color: #fff !important; }
+.pr-change-btn:active { transform: scale(0.95); }
+.pr-close:hover { background: #e9ecf2 !important; transform: rotate(90deg); }
+.pr-logout:hover:not(:disabled) { background: rgba(229, 72, 77, 0.08); }
+.pr-logout:disabled { opacity: 0.6; cursor: progress; }
+
+.pr-crumb { transition: color 0.15s ease; }
+.pr-crumb:hover { color: #101c30 !important; text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes prSpin { to { transform: rotate(360deg); } }
+
+.pr-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  animation: prSpin 0.8s linear infinite;
+}
+
+@keyframes prPanelIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.pr-panel-in {
+  animation: prPanelIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.pr-input { transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+.pr-input:focus { border-color: #101c30 !important; box-shadow: 0 0 0 4px rgba(16, 28, 48, 0.08); }
+
+@keyframes prErrorIn {
+  0% { opacity: 0; transform: none; }
+  30% { opacity: 1; transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+.pr-error-in { animation: prErrorIn 0.4s ease both; }
+
+.pr-app-icon { animation: prProFloat 3s ease-in-out infinite; }
 
 /* ProfileScreen "Switch to Professional" CTA — filled primary button with a
    hover lift + press + sheen sweep so returning users spot it immediately,
@@ -1632,6 +1736,12 @@ body {
   50% { opacity: 1; transform: scale(1.15); }
 }
 
+/* Pro card used as a bento tile: entrance + its breathing glow together
+   (one class alone would override the other's animation). */
+.pr-pro-card.pr-in {
+  animation: prTileIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards, prProGlow 3.6s ease-in-out infinite;
+}
+
 .pr-pro-sparkle {
   position: absolute;
   top: -5px;
@@ -1662,16 +1772,41 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pr-navitem,
-  .pr-railitem,
-  .pr-railchev,
+  .pr-tile,
+  .pr-tile-icon,
+  .pr-tile-arrow,
+  .pr-btn,
+  .pr-camera-btn,
+  .pr-change-btn,
+  .pr-close,
+  .pr-logout,
+  .pr-crumb,
+  .pr-input,
   .pr-switch-btn,
   .pr-switch-btn::before,
   .pr-switch-arrow {
     transition: none;
   }
-  .pr-railitem:hover .pr-railchev {
-    transform: rotate(-90deg);
+  .pr-in,
+  .pr-pro-card.pr-in,
+  .pr-orb,
+  .pr-avatar-in,
+  .pr-panel-in,
+  .pr-error-in,
+  .pr-app-icon {
+    animation: none;
+  }
+  .pr-tile:hover,
+  .pr-tile:hover .pr-tile-icon,
+  .pr-tile:hover .pr-tile-arrow,
+  .pr-btn:hover,
+  .pr-close:hover,
+  .pr-camera-btn:hover:not(:disabled) {
+    transform: none;
+  }
+  .pr-tile-arrow-diag,
+  .pr-tile:hover .pr-tile-arrow-diag {
+    transform: rotate(-45deg);
   }
   .pr-switch-btn.pr-switch-loading {
     animation: none;
@@ -1715,6 +1850,75 @@ body {
 
 .eq-modal-card {
   animation: pdLightboxImgIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Shared ConfirmModal — backdrop fade, card scale-up, icon pop, then
+   hover/press feedback on the actions. Buttons sit side by side and stack
+   (confirm on top) on narrow screens. */
+@keyframes cmFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cmCardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cmIconPop {
+  0% { opacity: 0; transform: scale(0.5) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(1.1) rotate(3deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+.cm-overlay { animation: cmFade 0.2s ease both; }
+.cm-card { animation: cmCardIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.cm-icon { animation: cmIconPop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.08s backwards; }
+
+.cm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+@media (max-width: 420px) {
+  .cm-actions { flex-direction: column-reverse; }
+  .cm-actions .cm-btn { width: 100%; }
+}
+
+.cm-btn {
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.cm-btn:active:not(:disabled) { transform: scale(0.97); }
+.cm-btn:disabled { cursor: progress; opacity: 0.85; }
+.cm-btn-ghost:hover:not(:disabled) { background: #f5f5f7 !important; border-color: #b8bcc5 !important; }
+.cm-btn-solid { background: var(--cm-solid); }
+.cm-btn-solid:hover:not(:disabled) {
+  background: var(--cm-solid-hover);
+  box-shadow: 0 10px 20px -10px var(--cm-solid);
+}
+.cm-btn:focus-visible,
+.cm-close:focus-visible {
+  outline: 2px solid #2997ff;
+  outline-offset: 2px;
+}
+
+.cm-close { transition: background-color 0.18s ease, color 0.18s ease, transform 0.2s ease; }
+.cm-close:hover:not(:disabled) { background: #f5f5f7; color: #1d1d1f !important; transform: rotate(90deg); }
+
+@keyframes cmSpin { to { transform: rotate(360deg); } }
+.cm-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: cmSpin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-overlay,
+  .cm-card,
+  .cm-icon { animation: none; }
+  .cm-btn,
+  .cm-close { transition: none; }
+  .cm-close:hover:not(:disabled) { transform: none; }
 }
 
 .eq-icon-btn {
@@ -1928,6 +2132,36 @@ body {
 
 .pdash-stat {
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.2s ease;
+}
+
+/* New-professional onboarding checklist + "what happens next" journey. */
+.pdash-onboard-step {
+  transition: background 0.15s ease;
+}
+.pdash-onboard-step:hover {
+  background: #f4f6fa !important;
+}
+
+@keyframes pdashGhostDraw {
+  from { stroke-dashoffset: 600; }
+  to { stroke-dashoffset: 0; }
+}
+.pdash-ghost-line {
+  stroke-dasharray: 600;
+  animation: pdashGhostDraw 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.pdash-journey-card {
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1), border-color 0.2s ease;
+}
+.pdash-journey-card:hover {
+  transform: translateY(-2px);
+  border-color: #2997ff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdash-ghost-line { animation: none; stroke-dasharray: none; }
+  .pdash-journey-card:hover { transform: none; }
 }
 
 .pdash-stat:hover {

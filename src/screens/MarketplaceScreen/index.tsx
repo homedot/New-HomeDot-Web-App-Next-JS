@@ -47,6 +47,7 @@ import {
   rentBudgetRanges,
   parsePrice,
   unsplash,
+  DEV_TEST_PROPERTIES,
   type MarketplaceProperty,
 } from "./data";
 import type { MarketplaceInitialData } from "./getInitialData";
@@ -845,7 +846,13 @@ export default function MarketplaceScreen({
   };
 
   const list = useMemo(() => {
-    let out = apiProperties.filter((p) => p.purpose === purpose);
+    // Dev builds only: test listings (consultant "Surabhi") first in Buy
+    // results, for checking the consultant section (see data.ts).
+    const source =
+      process.env.NODE_ENV !== "production"
+        ? [...DEV_TEST_PROPERTIES, ...apiProperties]
+        : apiProperties;
+    let out = source.filter((p) => p.purpose === purpose);
     // propertyType is applied server-side via filterPayload. It isn't
     // re-checked here because rent listings don't come back with a
     // `propertyType` field (only sale ones do), so re-matching on it would

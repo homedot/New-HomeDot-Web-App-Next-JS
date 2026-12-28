@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow } from "@/utils/size";
 import { hexToRgb } from "@/utils/color";
 import { useCountUp } from "@/utils/useCountUp";
-import Icon from "@/components/Icon";
+import Icon, { type IconName } from "@/components/Icon";
 import Reveal from "@/components/Reveal";
 import type { ProfessionalProjectRecord } from "@/services/ProfessionalDashboardService";
 
@@ -108,10 +109,7 @@ export default function ProDashboardActivityChart({ projects }: { projects: Prof
       </div>
 
       {total === 0 ? (
-        <div style={{ height: CHART_H, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-          <Icon name="briefcase" size={20} color={colors.line} />
-          <p style={{ fontSize: fontSize.xs, color: colors.muted, margin: 0 }}>No project activity yet — this fills in once projects start.</p>
-        </div>
+        <EmptyPreview buckets={buckets} />
       ) : (
         <TrendChart buckets={buckets} max={max} />
       )}
@@ -285,6 +283,121 @@ function TrendChart({ buckets, max }: { buckets: MonthBucket[]; max: number }) {
           {hoveredBucket.count} {hoveredBucket.count === 1 ? "project" : "projects"} · {hoveredBucket.label}
         </span>
       )}
+    </div>
+  );
+}
+
+// Illustrative shape only — drawn faded and labelled "Sample" so a brand-new
+// professional sees what this panel turns into, instead of a blank box.
+const SAMPLE_CURVE = [0.15, 0.3, 0.25, 0.5, 0.62, 0.85];
+
+const BOOSTS: { icon: IconName; title: string; hint: string; href: string }[] = [
+  { icon: "briefcase", title: "Showcase your work", hint: "Add past projects to your workfolio", href: "/professional/workfolio" },
+  { icon: "book", title: "Share your expertise", hint: "Publish a blog clients can find", href: "/professional/blogs" },
+  { icon: "mail", title: "Watch your enquiries", hint: "Fast replies win more projects", href: "/professional/enquiries" },
+];
+
+function EmptyPreview({ buckets }: { buckets: MonthBucket[] }) {
+  const router = useRouter();
+  const gradientId = useId();
+  const innerW = CHART_W - PAD_X * 2;
+  const innerH = CHART_H - PAD_TOP - PAD_BOTTOM;
+  const points: Point[] = SAMPLE_CURVE.map((v, i) => ({
+    x: PAD_X + (i * innerW) / (SAMPLE_CURVE.length - 1),
+    y: PAD_TOP + innerH - v * innerH,
+  }));
+  const line = smoothPath(points);
+  const base = CHART_H - PAD_BOTTOM;
+  const area = `${line} L ${points[points.length - 1].x} ${base} L ${points[0].x} ${base} Z`;
+
+  return (
+    <div>
+      <div style={{ position: "relative" }}>
+        <svg viewBox={`0 0 ${CHART_W} ${TOTAL_H}`} width="100%" height={TOTAL_H} style={{ display: "block", overflow: "visible" }} aria-hidden>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={colors.accent} stopOpacity={0.14} />
+              <stop offset="100%" stopColor={colors.accent} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <line x1={PAD_X} y1={base} x2={CHART_W - PAD_X} y2={base} stroke={colors.line} strokeWidth={1} />
+          <path d={area} fill={`url(#${gradientId})`} />
+          <path
+            className="pdash-ghost-line"
+            d={line}
+            fill="none"
+            stroke={`rgba(${hexToRgb(colors.accent)}, 0.45)`}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          {points.map((p, i) => (
+            <circle key={i} cx={p.x} cy={p.y} r={2.5} fill={colors.card} stroke={`rgba(${hexToRgb(colors.accent)}, 0.5)`} strokeWidth={1.5} />
+          ))}
+          {buckets.map((b, i) => (
+            <text key={b.key} x={points[i]?.x ?? 0} y={CHART_H + 15} textAnchor="middle" fontSize={9} fontWeight={600} fill={colors.muted}>
+              {b.label}
+            </text>
+          ))}
+        </svg>
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "38%",
+            transform: "translate(-50%, -50%)",
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            padding: "6px 12px",
+            borderRadius: radius.full,
+            background: colors.card,
+            border: `1px solid ${colors.line}`,
+            boxShadow: shadow.sm,
+            whiteSpace: "nowrap",
+          }}
+        >
+          <span className="pdash-pulse-dot" />
+          <span style={{ fontSize: 11, fontWeight: 700, color: colors.ink }}>Sample · your first project shows up here</span>
+        </div>
+      </div>
+
+      <p style={{ fontSize: 10.5, fontWeight: 700, color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5, margin: `${spacing.md}px 0 ${spacing.sm}px` }}>
+        Get discovered faster
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: spacing.sm }}>
+        {BOOSTS.map((b) => (
+          <button
+            key={b.title}
+            type="button"
+            className="pdash-journey-card"
+            onClick={() => router.push(b.href)}
+            style={{
+              textAlign: "left",
+              padding: "11px 12px",
+              borderRadius: radius.md,
+              border: `1px solid ${colors.line}`,
+              background: colors.card,
+              cursor: "pointer",
+            }}
+          >
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                display: "grid",
+                placeItems: "center",
+                background: `rgba(${hexToRgb(colors.accent)}, 0.12)`,
+                marginBottom: 8,
+              }}
+            >
+              <Icon name={b.icon} size={14} color={colors.accent} />
+            </span>
+            <span style={{ display: "block", fontSize: fontSize.xs, fontWeight: 700, color: colors.ink }}>{b.title}</span>
+            <span style={{ display: "block", fontSize: 11, color: colors.muted, marginTop: 2, lineHeight: 1.4 }}>{b.hint}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
