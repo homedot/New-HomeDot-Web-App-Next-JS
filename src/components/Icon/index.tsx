@@ -59,7 +59,9 @@ type IconName =
   | "youtube"
   | "alertTriangle"
   | "bell"
-  | "filter";
+  | "filter"
+  | "send"
+  | "minus";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   search: (
@@ -398,6 +400,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M4 6h16M7 12h10M10.5 18h3" />
     </>
   ),
+  send: (
+    <>
+      <path d="M20.5 3.5 3.5 10l7 3.5 3.5 7z" />
+      <path d="m10.5 13.5 4-4" />
+    </>
+  ),
+  minus: <path d="M6 12h12" />,
 };
 
 export type { IconName };

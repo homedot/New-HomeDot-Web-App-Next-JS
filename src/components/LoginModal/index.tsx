@@ -1149,6 +1149,37 @@ function MethodStep({
         </a>
         .
       </p>
+
+      {/* Required by Google because globals.css hides the reCAPTCHA badge. */}
+      <p
+        style={{
+          fontSize: fontSize.xs - 1,
+          color: colors.muted,
+          textAlign: "center",
+          marginTop: spacing.sm,
+          lineHeight: 1.5,
+        }}
+      >
+        This site is protected by reCAPTCHA and the Google{" "}
+        <a
+          href="https://policies.google.com/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ textDecoration: "underline" }}
+        >
+          Privacy Policy
+        </a>{" "}
+        and{" "}
+        <a
+          href="https://policies.google.com/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ textDecoration: "underline" }}
+        >
+          Terms of Service
+        </a>{" "}
+        apply.
+      </p>
     </div>
   );
 }

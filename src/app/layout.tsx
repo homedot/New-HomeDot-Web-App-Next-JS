@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
 import localFont from "next/font/local";
 import RoleGate from "@/components/RoleGate";
 import RoleSwitchOverlay from "@/components/RoleSwitchOverlay";
+import SupportChat from "@/components/SupportChat";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -43,6 +44,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <RoleGate />
         {children}
+        <SupportChat />
         <RoleSwitchOverlay />
       </body>
     </html>

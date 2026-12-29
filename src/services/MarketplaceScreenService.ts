@@ -108,7 +108,7 @@ export interface PropertyDetailRecord {
   breadth?: number;
   bathrooms?: number;
   // Free-text name sent on create; PropertyDetail looks it up via
-  // getPropertyConsultant (falls back to Mahesh when missing).
+  // getPropertyConsultant (falls back to Surabhi when missing).
   propertyConsultant?: string;
   // Inconsistent across records — sometimes a double-JSON-encoded string
   // (with or without a `checked` flag), sometimes a plain array of

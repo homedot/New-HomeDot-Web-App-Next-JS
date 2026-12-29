@@ -25,6 +25,7 @@ import NavShell from "@/components/NavShell";
 import NotificationBell from "@/components/NotificationBell";
 import { useNotificationsFeed } from "@/hooks/useNotificationsFeed";
 import { useProfileStore } from "@/store/useProfileStore";
+import { useSupportChatStore } from "@/store/useSupportChatStore";
 import { getAuthToken } from "@/utils/authStorage";
 
 // Only nudge once per browser session — SiteNav is mounted fresh on every
@@ -125,6 +126,8 @@ export default function SiteNav() {
     if (sessionStorage.getItem(GUEST_PROMPT_SHOWN_KEY)) return;
 
     const timer = setTimeout(() => {
+      // Don't cover a visitor who is in the middle of a support chat.
+      if (useSupportChatStore.getState().phase === "open") return;
       sessionStorage.setItem(GUEST_PROMPT_SHOWN_KEY, "1");
       if (!getAuthToken()) {
         loginModalRef.current?.open();

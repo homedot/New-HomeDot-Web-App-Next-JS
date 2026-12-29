@@ -609,9 +609,34 @@ export default function ProfessionalsScreen({
   // mounted and `detail` would otherwise stay open. Once the
   // "?professional=" param is gone, drop back to the list and discard any
   // detail fetch still in flight.
+  // The reverse also holds: a link to a professional followed while this
+  // screen is already open (e.g. from the support chat) loads that profile.
+  // The first run is left to the shared-link effect above.
   const professionalParam = searchParams.get("professional");
+  const openSlug = detail?.slug ?? null;
+  const openSlugRef = useRef(openSlug);
+  // Declared before the effect below so it's current when that one runs.
   useEffect(() => {
-    if (professionalParam) return;
+    openSlugRef.current = openSlug;
+  }, [openSlug]);
+  const firstParam = useRef(professionalParam);
+  useEffect(() => {
+    if (professionalParam) {
+      if (firstParam.current === professionalParam || openSlugRef.current === professionalParam || !getAuthToken()) return;
+      firstParam.current = null;
+      initialSlugHandled.current = true;
+      const requestId = ++detailRequestId.current;
+      ProfessionalsScreenService.getProfessionalDetail(professionalParam).then((res) => {
+        if (detailRequestId.current !== requestId) return;
+        const record = res.data?.data?.[0];
+        if (res.success && res.data?.status && record) {
+          setDetail(toProfessionalRecordFromDetail(professionalParam, record));
+          window.scrollTo(0, 0);
+        }
+      });
+      return;
+    }
+    firstParam.current = null;
     detailRequestId.current++;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDetail(null);

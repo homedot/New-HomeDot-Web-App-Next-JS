@@ -2642,3 +2642,10 @@ body {
 .pill-scroller::-webkit-scrollbar {
   display: none;
 }
+
+/* Google allows hiding this badge only while the reCAPTCHA notice in
+   LoginModal stays visible. Hidden with visibility, not display: none, which
+   can stop reCAPTCHA's spam check from working. */
+.grecaptcha-badge {
+  visibility: hidden;
+}
