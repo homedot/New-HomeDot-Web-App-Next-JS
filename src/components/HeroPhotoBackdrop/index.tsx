@@ -1,58 +1,91 @@
 "use client";
 
-const PHOTOS: { src: string; alt: string; anim: string }[] = [
-  // {
-  //   src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2003_26_25%20PM.png?alt=media&token=f2e20285-7106-4435-8563-8d02fbc44ce2",
-  //   alt: "",
-  //   anim: "hero-photo-a",
-  // },
-  {
-    src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2005_01_36%20PM.png?alt=media&token=603f8e9e-e966-4801-83d5-f83eab110ce9",
-    alt: "",
-    anim: "hero-photo-a",
-  },
-  {
-    src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2003_56_51%20PM.png?alt=media&token=c044f831-f830-4e57-85d3-0bfd24a93154",
-    alt: "",
-    anim: "hero-photo-b",
-  },
-  {
-    src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2004_23_42%20PM.png?alt=media&token=6c300e73-3d99-42ff-a4d9-d8fe0d3976d2",
-    alt: "",
-    anim: "hero-photo-c",
-  },
-  {
-    src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2003_26_25%20PM.png?alt=media&token=f2e20285-7106-4435-8563-8d02fbc44ce2",
-    alt: "",
-    anim: "hero-photo-d",
-  },
-  {
-    src: "https://firebasestorage.googleapis.com/v0/b/storage-d11ff.appspot.com/o/Web_Images%2FChatGPT%20Image%20Aug%205%2C%202026%2C%2004_34_23%20PM.png?alt=media&token=7bf751af-89c5-4888-a2d8-69a7173894c8",
-    alt: "",
-    anim: "hero-photo-e",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1800&q=80",
-    alt: "",
-    anim: "hero-photo-f",
-  },
-];
+import { useEffect, useRef, useState } from "react";
+import hero1 from "@/assets/images/hero/hero-1.webp";
+import hero2 from "@/assets/images/hero/hero-2.webp";
+import hero3 from "@/assets/images/hero/hero-3.webp";
+import hero4 from "@/assets/images/hero/hero-4.webp";
+import hero5 from "@/assets/images/hero/hero-5.webp";
+import hero6 from "@/assets/images/hero/hero-6.webp";
 
-/** Slow crossfading, Ken-Burns-zooming stack of home/property/professional
- * photos behind the hero copy — painted under Hero's gradient overlay and
- * HeroScene blobs so the tint and sparkle still read on top of the photos.
- * Freezes on the first photo under prefers-reduced-motion (handled in CSS),
- * same convention as HeroScene/AmbientBackground. */
+// Bundled (not remote) so they're small WebPs served with a content hash and
+// long-lived caching — a refresh paints the first photo straight from cache.
+const PHOTOS = [hero1, hero2, hero3, hero4, hero5, hero6];
+
+const HOLD_MS = 6000;
+// Start fetching the next photo a beat after the current one appears, so it
+// never competes with the page's own initial load.
+const PRELOAD_MS = 2000;
+
+/** Slow crossfading, gently zooming stack of home/property/professional
+ * photos behind the hero copy, painted under Hero's gradient overlay.
+ *
+ * The first photo is visible from the server-rendered HTML with no fade-in,
+ * and the slideshow only advances once the next photo is fully decoded. The
+ * incoming photo fades in on top of the outgoing one, which stays opaque
+ * underneath, so the dark section background never flashes through. Stays on
+ * the first photo under prefers-reduced-motion. */
 export default function HeroPhotoBackdrop() {
+  const [active, setActive] = useState(0);
+  const [previous, setPrevious] = useState<number | null>(null);
+  // How many photos (from the start) are in the DOM, i.e. allowed to load.
+  const [mountedCount, setMountedCount] = useState(1);
+  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cancelled = false;
+
+    const preload = setTimeout(() => {
+      setMountedCount((n) => Math.max(n, Math.min(active + 2, PHOTOS.length)));
+    }, PRELOAD_MS);
+
+    const advance = setTimeout(async () => {
+      // A photo that fails to load is skipped; if none are ready the current
+      // one simply stays up.
+      for (let step = 1; step < PHOTOS.length; step++) {
+        const next = (active + step) % PHOTOS.length;
+        if (!imgRefs.current[next]) {
+          setMountedCount((n) => Math.max(n, next + 1));
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const img = imgRefs.current[next];
+        // decode() can reject under memory pressure even though the photo
+        // loaded fine, so judge by the loaded pixels, not by the rejection.
+        await img?.decode().catch(() => {});
+        if (cancelled) return;
+        if (img?.complete && img.naturalWidth > 0) {
+          setPrevious(active);
+          setActive(next);
+          return;
+        }
+      }
+    }, HOLD_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(preload);
+      clearTimeout(advance);
+    };
+  }, [active]);
+
   return (
-    <div className="hero-photo-backdrop" aria-hidden="true">
-      {PHOTOS.map((p) => (
-        // eslint-disable-next-line @next/next/no-img-element
+    <div
+      className="hero-photo-backdrop"
+      aria-hidden="true"
+      style={{ backgroundImage: `url("${PHOTOS[0].blurDataURL}")` }}
+    >
+      {PHOTOS.slice(0, mountedCount).map((photo, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- already-optimized static asset; decode() needs the raw element
         <img
-          key={p.src}
-          src={p.src}
-          alt={p.alt}
-          className={`hero-photo ${p.anim}`}
+          key={photo.src}
+          ref={(el) => {
+            imgRefs.current[i] = el;
+          }}
+          src={photo.src}
+          alt=""
+          fetchPriority={i === 0 ? "high" : "low"}
+          className={`hero-photo${i === active ? " is-active" : i === previous ? " is-previous" : ""}`}
         />
       ))}
     </div>

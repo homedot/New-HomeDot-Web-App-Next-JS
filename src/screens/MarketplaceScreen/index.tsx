@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -14,6 +15,7 @@ import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow, maxWidth } from "@/utils/size";
 import Icon from "@/components/Icon";
 import { useListboxNav } from "@/hooks/useListboxNav";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import Button from "@/components/Button";
 import PropertyCard from "@/components/PropertyCard";
 import SiteNav from "@/components/SiteNav";
@@ -772,12 +774,7 @@ export default function MarketplaceScreen({
   // only when the visitor has scrolled down past it (changing a filter from
   // the hero shouldn't yank the page down), and offset so it lands below
   // the fixed nav rather than underneath it.
-  const skippedInitialScrollToResults = useRef(false);
-  useEffect(() => {
-    if (!skippedInitialScrollToResults.current) {
-      skippedInitialScrollToResults.current = true;
-      return;
-    }
+  const scrollToResultsTop = useCallback(() => {
     const el = resultsRef.current;
     if (!el) return;
     const top =
@@ -785,7 +782,42 @@ export default function MarketplaceScreen({
     if (window.scrollY > top) {
       window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
     }
-  }, [filterPayload, purpose]);
+  }, []);
+
+  const skippedInitialScrollToResults = useRef(false);
+  const filterSheetOpenRef = useRef(false);
+  const scrollOnSheetCloseRef = useRef(false);
+  useEffect(() => {
+    if (!skippedInitialScrollToResults.current) {
+      skippedInitialScrollToResults.current = true;
+      return;
+    }
+    // While the mobile sheet is open the page behind it must stay still, so
+    // the scroll waits until the sheet closes.
+    if (filterSheetOpenRef.current) scrollOnSheetCloseRef.current = true;
+    else scrollToResultsTop();
+  }, [filterPayload, purpose, scrollToResultsTop]);
+
+  useBodyScrollLock(showMobileFilters);
+
+  useEffect(() => {
+    filterSheetOpenRef.current = showMobileFilters;
+    if (!showMobileFilters) {
+      if (scrollOnSheetCloseRef.current) {
+        scrollOnSheetCloseRef.current = false;
+        scrollToResultsTop();
+      }
+      return;
+    }
+    // The sheet is hidden from `lg` up; close it there (e.g. on rotation) so
+    // the page isn't left locked with nothing on screen to dismiss.
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      if (desktop.matches) setShowMobileFilters(false);
+    };
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, [showMobileFilters, scrollToResultsTop]);
 
   const loadMore = async () => {
     if (loading || page >= totalPages) return;
@@ -2031,6 +2063,7 @@ export default function MarketplaceScreen({
                     position: "absolute",
                     inset: 0,
                     background: "rgba(15, 23, 42, 0.45)",
+                    touchAction: "none",
                   }}
                 />
                 <div
@@ -2069,6 +2102,7 @@ export default function MarketplaceScreen({
                   <div
                     style={{
                       overflowY: "auto",
+                      overscrollBehavior: "contain",
                       padding: `0 ${spacing.lg}px`,
                       flex: 1,
                     }}

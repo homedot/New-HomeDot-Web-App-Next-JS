@@ -602,12 +602,20 @@ function FeatureShowcase() {
         <div
           style={{
             position: "relative",
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr)",
             overflow: "hidden",
             borderRadius: radius.lg,
-            aspectRatio: "16/8",
             boxShadow: shadow.lg,
           }}
         >
+          {/* Sets the card's minimum height. It shares one grid cell with the
+              text, so the card grows instead of clipping when text is taller. */}
+          <div
+            aria-hidden
+            className="aspect-[4/5] min-[480px]:aspect-[4/3] md:aspect-[2/1]"
+            style={{ gridArea: "1 / 1" }}
+          />
           {FEATURES.map((f, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -628,19 +636,14 @@ function FeatureShowcase() {
             />
           ))}
           <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(180deg, rgba(10,20,34,0.05) 30%, rgba(10,20,34,0.82) 100%)",
-            }}
+            className="bg-[linear-gradient(180deg,rgba(10,20,34,0.1)_0%,rgba(10,20,34,0.7)_50%,rgba(10,20,34,0.88)_100%)] md:bg-[linear-gradient(180deg,rgba(10,20,34,0.05)_30%,rgba(10,20,34,0.82)_100%)]"
+            style={{ position: "absolute", inset: 0 }}
           />
           <div
             style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
+              gridArea: "1 / 1",
+              alignSelf: "end",
+              position: "relative",
               padding: "clamp(22px, 4vw, 44px)",
               display: "flex",
               alignItems: "flex-end",

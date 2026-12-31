@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -13,6 +14,7 @@ import { colors } from "@/constants/colors";
 import { spacing, radius, fontSize, shadow, maxWidth } from "@/utils/size";
 import Icon from "@/components/Icon";
 import { useListboxNav } from "@/hooks/useListboxNav";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import Button from "@/components/Button";
 import ProCard, { type Professional } from "@/components/ProCard";
 import SiteNav from "@/components/SiteNav";
@@ -469,6 +471,38 @@ export default function ProfessionalsScreen({
   // while the home page's category cards (which always refetch
   // client-side with the real auth state) show the personalized one.
   const skippedInitialFilterFetch = useRef(false);
+  const filterSheetOpenRef = useRef(false);
+  const scrollOnSheetCloseRef = useRef(false);
+  const scrollToResultsTop = useCallback(() => {
+    const el = resultsRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 100;
+    if (window.scrollY > top) {
+      window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+    }
+  }, []);
+
+  useBodyScrollLock(showMobileFilters);
+
+  useEffect(() => {
+    filterSheetOpenRef.current = showMobileFilters;
+    if (!showMobileFilters) {
+      if (scrollOnSheetCloseRef.current) {
+        scrollOnSheetCloseRef.current = false;
+        scrollToResultsTop();
+      }
+      return;
+    }
+    // The sheet is hidden from `lg` up; close it there (e.g. on rotation) so
+    // the page isn't left locked with nothing on screen to dismiss.
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      if (desktop.matches) setShowMobileFilters(false);
+    };
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, [showMobileFilters, scrollToResultsTop]);
+
   useEffect(() => {
     const isInitialRun = !skippedInitialFilterFetch.current;
     if (isInitialRun) {
@@ -488,13 +522,10 @@ export default function ProfessionalsScreen({
       // results back into view so they actually see what the new filter
       // returned instead of being left mid-page (or below a now-shorter
       // list). 100px clears the fixed nav.
-      const el = resultsRef.current;
-      if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 100;
-        if (window.scrollY > top) {
-          window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
-        }
-      }
+      // While the mobile sheet is open the page behind it must stay still, so
+      // the scroll waits until the sheet closes.
+      if (filterSheetOpenRef.current) scrollOnSheetCloseRef.current = true;
+      else scrollToResultsTop();
     }
     let cancelled = false;
     const load = async () => {
@@ -522,7 +553,7 @@ export default function ProfessionalsScreen({
     return () => {
       cancelled = true;
     };
-  }, [filterQuery, filterPayload]);
+  }, [filterQuery, filterPayload, scrollToResultsTop]);
 
   const loadMore = async () => {
     if (loading || apiProfessionals.length >= totalRows) return;
@@ -836,7 +867,9 @@ export default function ProfessionalsScreen({
                 position: "relative",
                 borderRadius: radius.lg,
                 overflow: "hidden",
-                height: "clamp(180px, 22vw, 260px)",
+                minHeight: "clamp(180px, 22vw, 260px)",
+                display: "flex",
+                alignItems: "flex-end",
                 boxShadow: shadow.md,
               }}
             >
@@ -844,7 +877,13 @@ export default function ProfessionalsScreen({
               <img
                 src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=80"
                 alt=""
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
               />
               <div
                 style={{
@@ -855,9 +894,12 @@ export default function ProfessionalsScreen({
               />
               <div
                 style={{
-                  position: "absolute",
-                  left: "clamp(22px, 3.5vw, 44px)",
-                  bottom: "clamp(20px, 3vw, 34px)",
+                  position: "relative",
+                  // In normal flow so a wrapped heading grows the banner.
+                  // Bottom padding clears the search card that overlaps the
+                  // banner by 30px (same layout as MarketplaceScreen).
+                  padding:
+                    "40px clamp(22px, 3.5vw, 44px) clamp(48px, 3vw + 24px, 64px)",
                   color: colors.white,
                 }}
               >
@@ -1607,6 +1649,7 @@ export default function ProfessionalsScreen({
                     position: "absolute",
                     inset: 0,
                     background: "rgba(15, 23, 42, 0.45)",
+                    touchAction: "none",
                   }}
                 />
                 <div
@@ -1645,6 +1688,7 @@ export default function ProfessionalsScreen({
                   <div
                     style={{
                       overflowY: "auto",
+                      overscrollBehavior: "contain",
                       padding: `0 ${spacing.lg}px`,
                       flex: 1,
                     }}

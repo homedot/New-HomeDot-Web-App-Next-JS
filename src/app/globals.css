@@ -231,54 +231,23 @@ body {
   }
 }
 
-/* Hero photo backdrop: crossfading, slow Ken-Burns zoom over six home/property/
-   professional photos behind the hero copy (HeroPhotoBackdrop) — the section's
-   sole background treatment now that the abstract blob layers (AmbientBackground,
-   HeroScene) have been removed from the landing page, so this carries the
-   "explore" feel on its own. All six share one 36s cycle; each keyframe only
-   holds nonzero opacity during its own sixth of the cycle so they hand off to
-   one another in sequence, then loops. */
-@keyframes heroPhotoA {
-  0% { opacity: 0; transform: scale(1.05); }
-  1.5% { opacity: 1; }
-  14% { opacity: 1; }
-  16.7% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes heroPhotoB {
-  0%, 16.7% { opacity: 0; transform: scale(1.05); }
-  18.2% { opacity: 1; }
-  31% { opacity: 1; }
-  33.3% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes heroPhotoC {
-  0%, 33.3% { opacity: 0; transform: scale(1.05); }
-  34.8% { opacity: 1; }
-  47.7% { opacity: 1; }
-  50% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes heroPhotoD {
-  0%, 50% { opacity: 0; transform: scale(1.05); }
-  51.5% { opacity: 1; }
-  64.4% { opacity: 1; }
-  66.7% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes heroPhotoE {
-  0%, 66.7% { opacity: 0; transform: scale(1.05); }
-  68.2% { opacity: 1; }
-  81.1% { opacity: 1; }
-  83.3% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes heroPhotoF {
-  0%, 83.3% { opacity: 0; transform: scale(1.05); }
-  84.8% { opacity: 1; }
-  97.7% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.16); }
+/* Hero photo backdrop: crossfading, slowly zooming photos behind the hero copy.
+   HeroPhotoBackdrop drives which photo is active. The incoming photo fades in
+   above the outgoing one, which stays opaque until fully covered, so the
+   section's dark background never shows between photos. */
+@keyframes heroPhotoZoom {
+  from { transform: scale(1.05); }
+  to { transform: scale(1.14); }
 }
 
 .hero-photo-backdrop {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Keeps the photos' z-indexes in here, below the hero's tint and copy. */
+  isolation: isolate;
+  background-size: cover;
+  background-position: center;
 }
 
 .hero-photo {
@@ -288,28 +257,27 @@ body {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  will-change: opacity, transform;
+  transform: scale(1.05);
 }
 
-.hero-photo-a { animation: heroPhotoA 36s ease-in-out infinite; }
-.hero-photo-b { animation: heroPhotoB 36s ease-in-out infinite; }
-.hero-photo-c { animation: heroPhotoC 36s ease-in-out infinite; }
-.hero-photo-d { animation: heroPhotoD 36s ease-in-out infinite; }
-.hero-photo-e { animation: heroPhotoE 36s ease-in-out infinite; }
-.hero-photo-f { animation: heroPhotoF 36s ease-in-out infinite; }
+.hero-photo.is-active,
+.hero-photo.is-previous {
+  opacity: 1;
+  animation: heroPhotoZoom 9s linear both;
+}
+
+.hero-photo.is-previous { z-index: 1; }
+
+.hero-photo.is-active {
+  z-index: 2;
+  transition: opacity 1.4s ease-in-out;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-photo-a,
-  .hero-photo-b,
-  .hero-photo-c,
-  .hero-photo-d,
-  .hero-photo-e,
-  .hero-photo-f {
+  .hero-photo.is-active,
+  .hero-photo.is-previous {
     animation: none;
-    opacity: 0;
-  }
-  .hero-photo-a {
-    opacity: 1;
+    transition: none;
   }
 }
 
@@ -2648,4 +2616,38 @@ body {
    can stop reCAPTCHA's spam check from working. */
 .grecaptcha-badge {
   visibility: hidden;
+}
+
+/* Professional area on phones/tablets: hold the decorative background still.
+   Dozens of infinite animations plus blurred, individually composited blobs
+   exceed what mobile GPUs can redraw per frame, so Chrome on Android drops
+   whole layers (hero glow, switch button) and the page blinks. The gradients
+   already fade to transparent, so they still look soft without the blur.
+   Keep this block last: it overrides equal-specificity rules above. */
+@media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+  .pro-area .ambient-blob,
+  .pro-area .hero-blob {
+    animation: none;
+    filter: none;
+    will-change: auto;
+  }
+  /* Unblurred, the glow's centers are brighter; !important beats the inline
+     per-blob opacity so the hero stays as subdued as on desktop. */
+  .pro-area .hero-blob {
+    opacity: 0.2 !important;
+  }
+  .pro-area .ambient-grid,
+  .pro-area .hero-grid,
+  .pro-area .pdash-illustration,
+  .pro-area .pdash-illustration-sub,
+  .pro-area .pdash-illustration-sub2,
+  .pro-area .animate-glow-pulse,
+  .pro-area .pdash-switch-btn:not(:disabled) {
+    animation: none;
+  }
+  .pro-area .ambient-particle,
+  .pro-area .pdash-sheen,
+  .pro-area .pdash-margins {
+    display: none;
+  }
 }

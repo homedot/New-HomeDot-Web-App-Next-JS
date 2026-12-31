@@ -104,7 +104,7 @@ export default function ProfessionalDashboardScreen() {
   // came from /professional/profile, which just saved an edit into it), this
   // is instantly false, so navigating here shows fresh data with no flash.
   const loadingHome = useProfessionalHomeStore(
-    (s) => s.loading || (!s.loaded && !s.home),
+    (s) => !s.home && (s.loading || !s.loaded),
   );
 
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -984,6 +984,7 @@ function DashboardMargins() {
   ];
   return (
     <div
+      className="pdash-margins"
       aria-hidden="true"
       style={{
         position: "fixed",

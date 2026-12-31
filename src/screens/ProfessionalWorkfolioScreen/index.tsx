@@ -44,7 +44,7 @@ export default function ProfessionalWorkfolioScreen() {
   const loginModalRef = useRef<LoginModalHandle>(null);
   const home = useProfessionalHomeStore((s) => s.home);
   const homeLoading = useProfessionalHomeStore(
-    (s) => s.loading || (!s.loaded && !s.home),
+    (s) => !s.home && (s.loading || !s.loaded),
   );
 
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

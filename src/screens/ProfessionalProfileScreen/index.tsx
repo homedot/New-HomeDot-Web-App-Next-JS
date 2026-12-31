@@ -57,7 +57,7 @@ export default function ProfessionalProfileScreen() {
   const profile = useProfileStore((s) => s.profile);
   const home = useProfessionalHomeStore((s) => s.home);
   const loading = useProfessionalHomeStore(
-    (s) => s.loading || (!s.loaded && !s.home),
+    (s) => !s.home && (s.loading || !s.loaded),
   );
 
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

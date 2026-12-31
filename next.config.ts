@@ -18,6 +18,9 @@ if (missingEnvVars.length > 0) {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Dev only: lets phones on the same Wi-Fi load the dev server through this
+  // machine's LAN IP. Update it if the router assigns a different address.
+  allowedDevOrigins: ["192.168.1.74"],
   // /marketplace was renamed to /realty (nav/metadata already said "Realty";
   // the URL hadn't caught up) — redirect old links/bookmarks instead of
   // 404ing them. Query params (e.g. ?property=slug) carry over automatically.
