@@ -128,6 +128,8 @@ export default function SiteNav() {
     const timer = setTimeout(() => {
       // Don't cover a visitor who is in the middle of a support chat.
       if (useSupportChatStore.getState().phase === "open") return;
+      // Or of a search.
+      if (document.activeElement?.closest('[role="search"]')) return;
       sessionStorage.setItem(GUEST_PROMPT_SHOWN_KEY, "1");
       if (!getAuthToken()) {
         loginModalRef.current?.open();

@@ -22,6 +22,7 @@ import PropertyCard from "@/components/PropertyCard";
 import ProCard, { type Professional } from "@/components/ProCard";
 import PhoneFrame, { PhoneChip } from "@/components/PhoneFrame";
 import StoreButtons from "@/components/StoreButtons";
+import GlobalSearch from "@/components/GlobalSearch";
 import HeroPhotoBackdrop from "@/components/HeroPhotoBackdrop";
 import Reveal from "@/components/Reveal";
 import ScrollProgress from "@/components/ScrollProgress";
@@ -149,7 +150,12 @@ export default function LandingScreen({
       <ScrollProgress />
       <SiteNav />
       <LoginModal ref={loginModalRef} hideTrigger />
-      <Hero />
+      <Hero
+        loginModalRef={loginModalRef}
+        propertyTypes={initialData.propertyCategories}
+        // The fallback categories have placeholder ids that can't be linked.
+        services={initialData.categoriesLoaded ? initialData.categories : []}
+      />
       <MarqueeStrip />
       <FeatureShowcase />
       <FeaturedProperties />
@@ -178,16 +184,29 @@ export default function LandingScreen({
   );
 }
 
-function Hero() {
+function Hero({
+  loginModalRef,
+  propertyTypes,
+  services,
+}: {
+  loginModalRef: RefObject<LoginModalHandle | null>;
+  propertyTypes: PropertyCategoryCard[];
+  services: ServiceCategoryCard[];
+}) {
   return (
+    // Clips sideways only, and sits above the sections after it, so the
+    // search results panel can extend past the bottom of the hero.
     <section
       style={{
         position: "relative",
-        overflow: "hidden",
+        zIndex: 2,
+        overflowX: "clip",
         background: colors.primary,
       }}
     >
-      <HeroPhotoBackdrop />
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <HeroPhotoBackdrop />
+      </div>
       <div
         style={{
           position: "absolute",
@@ -203,9 +222,10 @@ function Hero() {
           padding: `${spacing.huge + 20}px ${spacing.xl}px ${spacing.huge}px`,
           alignItems: "center",
           gap: spacing.xxl,
+          zIndex: 2,
         }}
       >
-        <div>
+        <div style={{ position: "relative", zIndex: 2, minWidth: 0 }}>
           <span
             style={{
               display: "inline-flex",
@@ -250,6 +270,12 @@ function Hero() {
             Browse verified properties, then design, build and furnish them with
             trusted professionals — your entire home journey, all in one place.
           </p>
+
+          <GlobalSearch
+            propertyTypes={propertyTypes}
+            services={services}
+            onLoginRequired={() => loginModalRef.current?.open()}
+          />
 
           <div
             style={{

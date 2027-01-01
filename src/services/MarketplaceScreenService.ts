@@ -430,7 +430,7 @@ export function parseAmenities(raw: unknown[] | undefined): string[] {
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80";
 
-function formatPriceINR(amount: number): string {
+export function formatPriceINR(amount: number): string {
   if (amount >= 1e7)
     return `₹${(amount / 1e7).toFixed(amount % 1e7 === 0 ? 0 : 2)} Cr`;
   if (amount >= 1e5)

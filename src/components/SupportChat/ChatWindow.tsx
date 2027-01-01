@@ -26,7 +26,7 @@ export default function ChatWindow({ mode, phase, onUnread }: { mode: ChatMode; 
   const router = useRouter();
   const [chat] = useState(() => new Conversation(mode));
   const state = useSyncExternalStore(chat.subscribe, chat.getState, chat.getState);
-  const { minimise, close } = useSupportChatStore();
+  const { minimise, close, peeking, engage } = useSupportChatStore();
   const loginRef = useRef<LoginModalHandle>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const token = useAuthStore((s) => s.token);
@@ -106,9 +106,11 @@ export default function ChatWindow({ mode, phase, onUnread }: { mode: ChatMode; 
   return (
     <>
       <section
-        className={`sc-window${phase === "minimised" ? " is-hidden" : ""}${phase === "closing" ? " is-closing" : ""}`}
+        className={`sc-window${phase === "minimised" ? " is-hidden" : ""}${phase === "closing" ? " is-closing" : ""}${peeking ? " is-peeking" : ""}`}
         role="dialog"
         aria-label={pro ? "HomeDot Pro Support chat" : "HomeDot Support chat"}
+        onClick={peeking ? engage : undefined}
+        onFocus={peeking ? engage : undefined}
         onKeyDown={(e) => {
           if (e.key === "Escape") minimise();
         }}
@@ -181,7 +183,7 @@ export default function ChatWindow({ mode, phase, onUnread }: { mode: ChatMode; 
           )}
         </div>
 
-        <Composer chat={chat} ask={state.ask} active={phase === "open"} />
+        <Composer chat={chat} ask={state.ask} active={phase === "open" && !peeking} />
 
         {confirming && (
           <div className="sc-confirm" role="alertdialog" aria-label="End chat?">

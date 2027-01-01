@@ -243,6 +243,11 @@ export const API_ENDPOINTS = {
     RENT_PROPERTY_DELETE: (id: string) =>
       `rent/delete-property/${encodeURIComponent(id)}`,
   },
+  SEARCH: {
+    // Guest-accessible — no auth required. Mirrors homedot-mobile-app's
+    // GLOBAL_SEARCH ("v1/search/global-search"). Query params: q, page.
+    GLOBAL: "search/global-search",
+  },
   PROFESSIONALS: {
     // Guest-accessible — no auth required. Mirrors homedot-mobile-app's
     // GUEST_PROFESSIONAL_FILTER_SEARCH ("v1/search/filter-professional") —

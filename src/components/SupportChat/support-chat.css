@@ -418,7 +418,11 @@
   .sc-launcher { width: 56px; height: 56px; }
   .sc-teaser { max-width: 250px; }
   .sc-window { inset: 0; width: auto; height: 100dvh; border-radius: 0; }
-  .sc-head { padding-top: calc(13px + env(safe-area-inset-top)); }
+  /* Same animation peeking or not, so expanding doesn't replay it. */
+  .sc-window:not(.is-closing) { animation-name: scSheet; }
+  .sc-window { transition: height 0.35s var(--sc-ease), border-radius 0.35s var(--sc-ease); }
+  .sc-window.is-peeking { top: auto; height: 58dvh; border-radius: 22px 22px 0 0; }
+  .sc-window:not(.is-peeking) .sc-head { padding-top: calc(13px + env(safe-area-inset-top)); }
   /* Under 16px, iOS zooms the page when the box is focused. */
   .sc-input textarea { font-size: 16px; }
   .sc-card { max-width: 340px; }

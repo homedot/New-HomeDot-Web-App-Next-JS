@@ -13,6 +13,7 @@ import { useSupportChatStore } from "@/store/useSupportChatStore";
 import { getActiveRole, getAuthToken } from "@/utils/authStorage";
 import SmileMark from "./SmileMark";
 import type { ChatMode } from "./types";
+import { useAutoOpen } from "./useAutoOpen";
 import "./support-chat.css";
 
 // The chat itself only downloads once someone opens it.
@@ -54,6 +55,8 @@ export default function SupportChat() {
   const toastKey = `${pathname}-${scrolls}`;
   const showToast = phase === "closed" && !muted && finished !== toastKey;
   const waiting = phase === "closed" && !muted && finished === toastKey;
+
+  useAutoOpen(pathname, mode === "user" && !muted);
 
   useEffect(() => {
     if (!waiting) return;
